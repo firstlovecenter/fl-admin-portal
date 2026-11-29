@@ -13,6 +13,7 @@ import PlaceholderCustom from 'components/Placeholder'
 import AuthButton from 'components/buttons/AuthButton'
 import CloudinaryImage from 'components/CloudinaryImage'
 import { USER_PLACEHOLDER } from 'global-utils'
+import { OpenOriginalButton } from 'components/Photo'
 import { useNavigate } from 'react-router'
 import { Button } from 'components/ui/button'
 import {
@@ -63,6 +64,10 @@ const DisplayPage = () => {
                 />
               </PlaceholderCustom>
             </div>
+            <OpenOriginalButton
+              src={member?.pictureUrl}
+              alt={member?.fullName}
+            />
           </div>
 
           <PlaceholderCustom

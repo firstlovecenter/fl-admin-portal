@@ -25,7 +25,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { MockedProvider, MockedResponse } from '@apollo/client/testing'
 import i18n from 'lib/i18n'
@@ -126,16 +126,18 @@ const adminMock: MockedResponse = {
   result: { data: { members: [{ id: MEMBER_ID }] } },
 }
 
-function renderPage() {
+function renderPage(bio: MockedResponse = bioMock) {
   return render(
     <MemoryRouter initialEntries={['/member/displaydetails']}>
       <MockedProvider
-        mocks={[bioMock, churchMock, leadershipMock, adminMock]}
+        mocks={[bio, churchMock, leadershipMock, adminMock]}
         addTypename={false}
       >
         <ChurchContext.Provider value={{ clickCard: vi.fn() }}>
           <MemberContext.Provider
-            value={{ currentUser: { id: 'user-1', roles: ['adminDenomination'] } }}
+            value={{
+              currentUser: { id: 'user-1', roles: ['adminDenomination'] },
+            }}
           >
             <MemberDisplay memberId={MEMBER_ID} />
           </MemberContext.Provider>
@@ -207,5 +209,60 @@ describe('MemberDisplay i18n', () => {
         councilName: 'Kaneshie',
       })
     ).toBe('FLC Conseil Kaneshie')
+  })
+})
+
+// The profile photo is the screen-size display copy through CloudFront, with
+// the full-resolution original one tap away.
+describe('MemberDisplay profile photo', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllEnvs()
+  })
+
+  const PICTURE =
+    'https://fl-admin-apps.s3.eu-west-2.amazonaws.com/uploads/kwame-owusu-member-1/me.jpg'
+
+  const withPicture: MockedResponse = {
+    ...bioMock,
+    result: {
+      data: {
+        members: [
+          {
+            ...(bioMock.result as { data: { members: object[] } }).data
+              .members[0],
+            pictureUrl: PICTURE,
+          },
+        ],
+      },
+    },
+  }
+
+  it('shows the display copy and opens the original', async () => {
+    vi.stubEnv('VITE_PHOTOS_CDN_DOMAIN', 'cdn.test')
+    await i18n.changeLanguage('en')
+    renderPage(withPicture)
+
+    const open = await screen.findByRole('button', { name: /open original/i })
+    expect(screen.getAllByAltText('Kwame Owusu')[0]).toHaveAttribute(
+      'src',
+      'https://cdn.test/display/uploads/kwame-owusu-member-1/me.jpg.webp'
+    )
+
+    fireEvent.click(open)
+    expect(screen.getByRole('dialog').querySelector('img')).toHaveAttribute(
+      'src',
+      'https://cdn.test/uploads/kwame-owusu-member-1/me.jpg'
+    )
+  })
+
+  it('has no Open original control when the member has no photo', async () => {
+    await i18n.changeLanguage('en')
+    renderPage()
+
+    await screen.findByRole('button', { name: /Add Sticky Note/ })
+    expect(
+      screen.queryByRole('button', { name: /open original/i })
+    ).not.toBeInTheDocument()
   })
 })

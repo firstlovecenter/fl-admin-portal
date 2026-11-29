@@ -1,0 +1,14 @@
+{
+  "name": "image-resize",
+  "version": "1.0.0",
+  "description": "AWS Lambda that writes a screen-size WebP display copy beside each photo uploaded to fl-admin-apps",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1085.0",
+    "sharp": "^0.34.5"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

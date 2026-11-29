@@ -3,6 +3,7 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { Context } from '../utils/neo4j-types'
 import { loadSecrets } from '../secrets'
+import { publicUrlForKey, resolvePhotoConfig } from '../utils/photo-urls'
 
 // SYN-180 — draw the object-key random segment from the CSPRNG (crypto) rather
 // than Math.random(), which is not cryptographically secure. The residual
@@ -118,9 +119,19 @@ const uploadMutations = {
         expiresIn: 900, // 15 minutes
       })
 
-      const publicUrl = `https://${SECRETS.AWS_S3_BUCKET_NAME}.s3.${
-        SECRETS.AWS_REGION || 'eu-west-2'
-      }.amazonaws.com/${key}`
+      // New uploads are stored with the CloudFront URL when
+      // VITE_PHOTOS_CDN_DOMAIN is set; the PUT above still goes to S3. The CDN
+      // fronts one bucket only, so an upload to any other bucket (e.g.
+      // fl-admin-apps-dev) keeps its S3 URL.
+      const photoConfig = resolvePhotoConfig(SECRETS)
+      const publicUrl = publicUrlForKey(key, {
+        cdnDomain:
+          SECRETS.AWS_S3_BUCKET_NAME === photoConfig.bucket
+            ? photoConfig.cdnDomain
+            : undefined,
+        bucket: SECRETS.AWS_S3_BUCKET_NAME,
+        region: SECRETS.AWS_REGION || 'eu-west-2',
+      })
 
       return {
         presignedUrl,

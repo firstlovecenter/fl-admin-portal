@@ -12,6 +12,7 @@ import SubmitButton from 'components/formik/SubmitButton'
 import { alertMsg, alertSuccess } from 'global-utils'
 import Input from 'components/formik/Input'
 import CloudinaryImage from 'components/CloudinaryImage'
+import { originalUrlFor } from 'lib/photo-url'
 import CurrencySpan from 'components/CurrencySpan'
 import TableFromArrays from 'components/TableFromArrays/TableFromArrays'
 import useModal from 'hooks/useModal'
@@ -167,180 +168,187 @@ const FormPayVehicleRecord = () => {
             {t('arrivals.form.vehicleAttendance')}
           </h1>
         </StickyPageHeader>
-      <div className="mx-auto w-full max-w-screen-md space-y-4 px-4 py-5">
+        <div className="mx-auto w-full max-w-screen-md space-y-4 px-4 py-5">
+          {!loading && vehicle && !isRecordFromToday && (
+            <Alert variant="destructive">
+              <AlertTriangle className="size-4" />
+              <AlertDescription>
+                {t('arrivals.form.notTodayPay')}
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {!loading && vehicle && !isRecordFromToday && (
-          <Alert variant="destructive">
-            <AlertTriangle className="size-4" />
-            <AlertDescription>
-              {t('arrivals.form.notTodayPay')}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <div className="my-4 flex items-center gap-3">
-          <CloudinaryImage
-            src={bacenta?.leader.pictureUrl}
-            className="size-11 rounded-full object-cover"
-          />
-          <div>
+          <div className="my-4 flex items-center gap-3">
+            <CloudinaryImage
+              src={bacenta?.leader.pictureUrl}
+              className="size-11 rounded-full object-cover"
+            />
             <div>
-              {t('arrivals.bussing.bacentaName', { name: bacenta?.name })}
-            </div>
-            <div className="text-sm text-muted-foreground">
-              {t('arrivals.form.leaderName', {
-                name: bacenta?.leader.fullName,
-              })}
+              <div>
+                {t('arrivals.bussing.bacentaName', { name: bacenta?.name })}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {t('arrivals.form.leaderName', {
+                  name: bacenta?.leader.fullName,
+                })}
+              </div>
             </div>
           </div>
-        </div>
-        <Dialog
-          open={show}
-          onOpenChange={(open) => (open ? handleShow() : handleClose())}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {t('arrivals.form.bacentaPicture', { name: bacenta?.name })}
-              </DialogTitle>
-            </DialogHeader>
-            <CloudinaryImage
-              className="w-full rounded-lg object-cover"
-              src={vehicle?.picture}
-              size="respond"
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={handleClose}>
-                {t('arrivals.common.close')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        <div className="mt-4">
-          <TableFromArrays tableArray={detailRows} loading={loading} />
-        </div>
+          <Dialog
+            open={show}
+            onOpenChange={(open) => (open ? handleShow() : handleClose())}
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {t('arrivals.form.bacentaPicture', { name: bacenta?.name })}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="image-container w-full rounded-lg object-cover">
+                <img
+                  src={originalUrlFor(vehicle?.picture)}
+                  alt={t('arrivals.form.bacentaPicture', {
+                    name: bacenta?.name,
+                  })}
+                  loading="lazy"
+                />
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={handleClose}>
+                  {t('arrivals.common.close')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <div className="mt-4">
+            <TableFromArrays tableArray={detailRows} loading={loading} />
+          </div>
 
-        <Formik
-          initialValues={initialValues}
-          validationSchema={validationSchema}
-          onSubmit={onSubmit}
-        >
-          {(formik) => (
-            <Form className="space-y-3">
-              <Input
-                name="vehicleTopUp"
-                label={t('arrivals.form.vehicleTopUpAmount')}
-                placeholder={vehicle?.vehicleTopUp?.toString()}
-              />
-              <Card className="my-3 border-[hsl(var(--warning))]/60">
-                <CardContent className="p-4">
-                  <RadioButtons
-                    name="outbound"
-                    label={t('arrivals.form.areTheyBussingBack')}
-                    options={OUTBOUND_OPTIONS}
-                  />
-                </CardContent>
-              </Card>
-              <Input
-                name="momoNumber"
-                label={t('arrivals.form.momoNumberRequired')}
-                placeholder={vehicle?.momoNumber?.toString()}
-              />
-              <Input
-                name="momoName"
-                label={t('arrivals.form.momoNameRequired')}
-                placeholder={vehicle?.momoName?.toString()}
-              />
-
-              <Card className="mt-4 text-center">
-                <CardContent className="p-4">
-                  {t('arrivals.form.approveVehicleTopUp')}
-                </CardContent>
-                <CardFooter className="justify-center p-4 pt-0">
-                  <Button
-                    type="button"
-                    disabled={!formik.isValid || formik.isSubmitting || !isRecordFromToday}
-                    onClick={handleConfirmShow}
-                  >
-                    {t('services.form.reviewAndSubmit')}
-                  </Button>
-                </CardFooter>
-              </Card>
-
-              {/* ── Confirmation dialog ── */}
-              <Dialog
-                open={confirmShow}
-                onOpenChange={(open) => !open && handleConfirmClose()}
-              >
-                <DialogContent className="sm:max-w-sm">
-                  <DialogHeader>
-                    <DialogTitle>
-                      {t('services.form.confirmTitle')}
-                    </DialogTitle>
-                    <DialogDescription>
-                      {t('shared.confirmDialog.reviewDetails')}
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-3 py-1 text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        {t('arrivals.form.vehicleType')}
-                      </span>
-                      <span className="font-medium text-foreground">
-                        {vehicle?.vehicle}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        {t('arrivals.form.vehicleTopUpAmount')}
-                      </span>
-                      <span className="font-mono font-medium tabular-nums text-foreground">
-                        {formik.values.vehicleTopUp}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        {t('arrivals.vehicle.inAndOut')}
-                      </span>
-                      <span className="font-medium text-foreground">
-                        {formik.values.outbound}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        {t('arrivals.form.momoNumberRequired')}
-                      </span>
-                      <span className="font-mono font-medium tabular-nums text-foreground">
-                        {formik.values.momoNumber}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        {t('arrivals.form.momoNameRequired')}
-                      </span>
-                      <span className="font-medium text-foreground">
-                        {formik.values.momoName}
-                      </span>
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={handleConfirmClose}>
-                      {t('shared.actions.edit')}
-                    </Button>
-                    <SubmitButton
-                      onClick={() => {
-                        handleConfirmClose()
-                        formik.handleSubmit()
-                      }}
-                      formik={formik}
+          <Formik
+            initialValues={initialValues}
+            validationSchema={validationSchema}
+            onSubmit={onSubmit}
+          >
+            {(formik) => (
+              <Form className="space-y-3">
+                <Input
+                  name="vehicleTopUp"
+                  label={t('arrivals.form.vehicleTopUpAmount')}
+                  placeholder={vehicle?.vehicleTopUp?.toString()}
+                />
+                <Card className="my-3 border-[hsl(var(--warning))]/60">
+                  <CardContent className="p-4">
+                    <RadioButtons
+                      name="outbound"
+                      label={t('arrivals.form.areTheyBussingBack')}
+                      options={OUTBOUND_OPTIONS}
                     />
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </Form>
-          )}
-        </Formik>
-      </div>
+                  </CardContent>
+                </Card>
+                <Input
+                  name="momoNumber"
+                  label={t('arrivals.form.momoNumberRequired')}
+                  placeholder={vehicle?.momoNumber?.toString()}
+                />
+                <Input
+                  name="momoName"
+                  label={t('arrivals.form.momoNameRequired')}
+                  placeholder={vehicle?.momoName?.toString()}
+                />
+
+                <Card className="mt-4 text-center">
+                  <CardContent className="p-4">
+                    {t('arrivals.form.approveVehicleTopUp')}
+                  </CardContent>
+                  <CardFooter className="justify-center p-4 pt-0">
+                    <Button
+                      type="button"
+                      disabled={
+                        !formik.isValid ||
+                        formik.isSubmitting ||
+                        !isRecordFromToday
+                      }
+                      onClick={handleConfirmShow}
+                    >
+                      {t('services.form.reviewAndSubmit')}
+                    </Button>
+                  </CardFooter>
+                </Card>
+
+                {/* ── Confirmation dialog ── */}
+                <Dialog
+                  open={confirmShow}
+                  onOpenChange={(open) => !open && handleConfirmClose()}
+                >
+                  <DialogContent className="sm:max-w-sm">
+                    <DialogHeader>
+                      <DialogTitle>
+                        {t('services.form.confirmTitle')}
+                      </DialogTitle>
+                      <DialogDescription>
+                        {t('shared.confirmDialog.reviewDetails')}
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3 py-1 text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {t('arrivals.form.vehicleType')}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          {vehicle?.vehicle}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {t('arrivals.form.vehicleTopUpAmount')}
+                        </span>
+                        <span className="font-mono font-medium tabular-nums text-foreground">
+                          {formik.values.vehicleTopUp}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {t('arrivals.vehicle.inAndOut')}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          {formik.values.outbound}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {t('arrivals.form.momoNumberRequired')}
+                        </span>
+                        <span className="font-mono font-medium tabular-nums text-foreground">
+                          {formik.values.momoNumber}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {t('arrivals.form.momoNameRequired')}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          {formik.values.momoName}
+                        </span>
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button variant="outline" onClick={handleConfirmClose}>
+                        {t('shared.actions.edit')}
+                      </Button>
+                      <SubmitButton
+                        onClick={() => {
+                          handleConfirmClose()
+                          formik.handleSubmit()
+                        }}
+                        formik={formik}
+                      />
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </Form>
+            )}
+          </Formik>
+        </div>
       </div>
     </ApolloWrapper>
   )

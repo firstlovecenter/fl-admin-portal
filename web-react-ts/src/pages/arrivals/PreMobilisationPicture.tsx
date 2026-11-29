@@ -1,6 +1,7 @@
 import { useQuery } from '@apollo/client'
 import ApolloWrapper from 'components/base-component/ApolloWrapper'
-import CloudinaryImage from 'components/CloudinaryImage'
+import Photo from 'components/Photo'
+import { LAZY_IMAGE_PLACEHOLDER } from 'components/CloudinaryImage'
 import { HeadingPrimary } from 'components/HeadingPrimary/HeadingPrimary'
 import { ChurchContext } from 'contexts/ChurchContext'
 import { ServiceContext } from 'contexts/ServiceContext'
@@ -28,11 +29,14 @@ const PreMobilisationPicture = () => {
         <HeadingPrimary>
           {t('arrivals.common.mobilisationPicture')}
         </HeadingPrimary>
-        <CloudinaryImage
-          className="report-picture"
-          src={bussing?.mobilisationPicture}
-          size="respond"
-        />
+        <div className="image-container report-picture">
+          <Photo
+            src={bussing?.mobilisationPicture || LAZY_IMAGE_PLACEHOLDER}
+            alt={t('arrivals.common.mobilisationPicture')}
+            loading="lazy"
+            openOriginal={!!bussing?.mobilisationPicture}
+          />
+        </div>
         <div className="grid gap-2">
           <Button size="lg" onClick={() => navigate(-1)}>
             {t('arrivals.common.goBack')}
