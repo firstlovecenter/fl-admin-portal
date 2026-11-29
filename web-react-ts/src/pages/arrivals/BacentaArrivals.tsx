@@ -41,6 +41,8 @@ import { BacentaWithArrivals, VehicleRecord } from './arrivals-types'
 import CountdownTimer from './countdown-component/CountdownTimer'
 import ButtonIcons from './components/ButtonIcons'
 import { useTranslation } from 'react-i18next'
+import Photo from 'components/Photo'
+import { originalUrlFor } from 'lib/photo-url'
 
 const VehicleRow = ({ record }: { record: VehicleRecord }) => {
   const { clickCard } = useContext(ChurchContext)
@@ -290,7 +292,7 @@ const BacentaArrivals = () => {
                     onClick={() => setShowMobPic(true)}
                     aria-label={t('arrivals.bacenta.viewMobilisationPicture')}
                   >
-                    <img
+                    <Photo
                       src={bussing.mobilisationPicture}
                       alt={t('arrivals.common.mobilisation')}
                       className="h-36 w-full object-cover"
@@ -445,7 +447,7 @@ const BacentaArrivals = () => {
                 </DialogHeader>
                 {bussing?.mobilisationPicture && (
                   <img
-                    src={bussing.mobilisationPicture}
+                    src={originalUrlFor(bussing.mobilisationPicture)}
                     alt={t('arrivals.common.preMobilisation')}
                     className="max-h-[75svh] w-full rounded-lg object-contain"
                   />

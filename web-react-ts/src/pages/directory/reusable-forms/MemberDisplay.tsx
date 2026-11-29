@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import Timeline from 'components/Timeline/Timeline'
 import MemberRoleList, { getRank } from 'components/MemberRoleList'
 import { throwToSentry, USER_PLACEHOLDER } from 'global-utils'
+import { OpenOriginalButton } from 'components/Photo'
 import { getMemberDob } from 'lib/date-utils'
 import {
   DISPLAY_MEMBER_ADMIN,
@@ -92,7 +93,9 @@ const fetchMemberPhoto = async (
       )
     }
     const base64 = window.btoa(binary)
-    const photoType = detectPhotoType(response.headers.get('content-type') ?? '')
+    const photoType = detectPhotoType(
+      response.headers.get('content-type') ?? ''
+    )
     return `PHOTO;ENCODING=b;TYPE=${photoType}:${base64}`
   } catch {
     return ''
@@ -338,7 +341,9 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
           open={isTransferOpen}
           onClose={() => setIsTransferOpen(false)}
           memberId={memberId}
-          memberName={member.nameWithTitle ?? `${member.firstName} ${member.lastName}`}
+          memberName={
+            member.nameWithTitle ?? `${member.firstName} ${member.lastName}`
+          }
           currentBacentaId={memberChurch.bacenta.id}
           currentBacentaName={memberChurch.bacenta.name ?? ''}
         />
@@ -384,9 +389,7 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
                       id="note"
                       name="note"
                       rows={4}
-                      placeholder={t(
-                        'directory.memberDisplay.notePlaceholder'
-                      )}
+                      placeholder={t('directory.memberDisplay.notePlaceholder')}
                       aria-invalid={
                         !!(formik.touched.note && formik.errors.note)
                       }
@@ -523,6 +526,11 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
                       {initials}
                     </AvatarFallback>
                   </Avatar>
+                  <OpenOriginalButton
+                    src={member?.pictureUrl}
+                    alt={member?.fullName}
+                    className="-mt-2"
+                  />
 
                   <div className="text-center space-y-1 w-full">
                     <h2 className="text-xl font-bold text-foreground leading-tight">
@@ -590,7 +598,10 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
                     className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 active:bg-muted transition-colors min-h-[64px]"
                   >
                     <div className="h-11 w-11 rounded-full bg-arrivals/10 flex items-center justify-center shrink-0">
-                      <Phone className="h-5 w-5 text-arrivals" aria-hidden="true" />
+                      <Phone
+                        className="h-5 w-5 text-arrivals"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-muted-foreground">
@@ -600,7 +611,10 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
                         +{member?.phoneNumber}
                       </p>
                     </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <ChevronRight
+                      className="h-4 w-4 text-muted-foreground shrink-0"
+                      aria-hidden="true"
+                    />
                   </a>
 
                   {/* whatsapp:// is intercepted by the OS and returns the user
@@ -610,7 +624,10 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
                     className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 active:bg-muted transition-colors min-h-[64px]"
                   >
                     <div className="h-11 w-11 rounded-full bg-banking/10 flex items-center justify-center shrink-0">
-                      <MessageCircle className="h-5 w-5 text-banking" aria-hidden="true" />
+                      <MessageCircle
+                        className="h-5 w-5 text-banking"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-muted-foreground">
@@ -620,7 +637,10 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
                         +{member?.whatsappNumber}
                       </p>
                     </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <ChevronRight
+                      className="h-4 w-4 text-muted-foreground shrink-0"
+                      aria-hidden="true"
+                    />
                   </a>
                 </>
               )}
@@ -723,7 +743,10 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
             ) : hasStickyNote ? (
               <div className="rounded-xl border border-warning/40 bg-warning/5 p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <StickyNote className="h-4 w-4 text-warning" aria-hidden="true" />
+                  <StickyNote
+                    className="h-4 w-4 text-warning"
+                    aria-hidden="true"
+                  />
                   <span className="text-sm font-semibold text-warning">
                     {t('directory.memberDisplay.stickyNote')}
                   </span>

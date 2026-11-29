@@ -138,6 +138,11 @@
       "placeholder": "Rechercher une église ou un dirigeant",
       "ariaLabel": "Recherche d'église"
     },
+    "photo": {
+      "openOriginal": "Ouvrir l'original",
+      "originalTitle": "Photo originale",
+      "close": "Fermer"
+    },
     "imageUpload": {
       "uploading": "Téléversement…",
       "dropToUpload": "Déposez pour téléverser",
