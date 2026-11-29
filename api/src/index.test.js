@@ -45,6 +45,11 @@ jest.mock('./resolvers/utils/verify-jwt', () => ({ verifyJwt: jest.fn() }))
 jest.mock('./resolvers/utils/allowed-church-ids', () => ({
   computeUserAuthority: jest.fn(),
 }))
+const mockPhotoUrlPlugin = { photo: true }
+jest.mock('./resolvers/utils/photo-urls', () => ({
+  createPhotoUrlPlugin: jest.fn(() => mockPhotoUrlPlugin),
+  resolvePhotoConfig: jest.fn(() => ({ cdnDomain: undefined })),
+}))
 jest.mock('./resolvers/downloads/downloads-express', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -83,6 +88,10 @@ describe('local server bootstrap', () => {
     )
 
     expect(config.plugins).toContain(errorReferencePlugin)
+  })
+
+  it('registers the photo URL plugin (S3 photo URLs leave as CloudFront)', () => {
+    expect(config.plugins).toContain(mockPhotoUrlPlugin)
   })
 })
 

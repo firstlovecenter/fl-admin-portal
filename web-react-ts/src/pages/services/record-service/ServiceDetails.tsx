@@ -14,12 +14,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from 'components/ui/avatar'
 import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from 'components/ui/dialog'
+import PhotoTile from 'components/PhotoTile'
 import { Skeleton } from 'components/ui/skeleton'
 import CurrencySpan from 'components/CurrencySpan'
 import { MemberContext } from 'contexts/MemberContext'
@@ -53,7 +48,6 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { VisuallyHidden } from 'radix-ui'
 import { useNavigate } from 'react-router'
 import {
   MANUALLY_CONFIRM_OFFERING_PAYMENT,
@@ -99,53 +93,6 @@ function getInitials(name?: string): string {
     .map((p) => p[0])
     .join('')
     .toUpperCase()
-}
-
-function PhotoTile({
-  src,
-  label,
-  shape = 'rect',
-}: {
-  src: string
-  label: string
-  shape?: 'rect' | 'square'
-}) {
-  const { t } = useTranslation()
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          aria-label={t('services.details.expandPhoto', { label })}
-          className={
-            shape === 'square'
-              ? 'group relative aspect-square w-full overflow-hidden rounded-lg ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-              : 'group relative h-44 w-full overflow-hidden rounded-lg ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-          }
-        >
-          <img
-            src={src}
-            alt={label}
-            loading="lazy"
-            className="h-full w-full object-cover object-top transition group-hover:scale-[1.02] group-active:scale-[0.99]"
-          />
-        </button>
-      </DialogTrigger>
-      <DialogContent
-        showCloseButton={false}
-        className="max-w-3xl border-0 bg-transparent p-0 shadow-none sm:max-w-3xl"
-      >
-        <VisuallyHidden.Root>
-          <DialogTitle>{label}</DialogTitle>
-        </VisuallyHidden.Root>
-        <img
-          src={src}
-          alt={label}
-          className="h-auto max-h-[85vh] w-full rounded-lg object-contain"
-        />
-      </DialogContent>
-    </Dialog>
-  )
 }
 
 function TreasurerCell({ treasurer }: { treasurer: Member }) {

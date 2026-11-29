@@ -57,6 +57,37 @@ NEO4J_USER=neo4j
 NEO4J_PASSWORD=your-password
 ```
 
+## Photo display-copy backfill
+
+`backfill-display-copies.js` makes the screen-size WebP display copy
+(`display/<key>.webp`, 1600px, q80) for photos already in `fl-admin-apps`,
+by invoking the `fl-synago-image-resize` Lambda. New uploads get theirs from
+the S3 trigger; this covers everything uploaded before it.
+
+- **Dry run by default**: lists the bucket and prints counts and an estimated
+  cost. Nothing is invoked without `--execute`.
+- **Idempotent**: keys that already have a display copy are skipped, so a
+  stopped run is resumed by running it again.
+- **No local egress**: the Lambda reads originals inside AWS; nothing is
+  downloaded to your machine. Originals are never modified.
+- **Throttled**: `--concurrency` invokes at a time (default 4), `--batch`
+  keys per invoke (default 5), optional `--pause-ms` between invokes.
+
+```bash
+# Dry run (read-only)
+node api/src/scripts/backfill-display-copies.js
+
+# Small real run first, then the rest
+node api/src/scripts/backfill-display-copies.js --execute --limit 50
+node api/src/scripts/backfill-display-copies.js --execute --concurrency 8
+```
+
+Run it only after the Terraform apply and the Lambda code deploy. Uses the
+default AWS credential chain; needs `s3:ListBucket` on the bucket and
+`lambda:InvokeFunction` on the function. Other flags: `--bucket`, `--prefix`
+(repeatable; default `uploads/` and `cloudinary/`), `--function-name`,
+`--region`.
+
 ## Troubleshooting
 
 If you encounter errors when running the script:

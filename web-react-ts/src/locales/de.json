@@ -138,6 +138,11 @@
       "placeholder": "Gemeinden oder Leiter suchen",
       "ariaLabel": "Gemeindesuche"
     },
+    "photo": {
+      "openOriginal": "Original öffnen",
+      "originalTitle": "Originalfoto",
+      "close": "Schließen"
+    },
     "imageUpload": {
       "uploading": "Wird hochgeladen…",
       "dropToUpload": "Zum Hochladen ablegen",

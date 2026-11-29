@@ -13,6 +13,10 @@ import { loadSecrets } from './resolvers/secrets'
 import { verifyJwt } from './resolvers/utils/verify-jwt'
 import { computeUserAuthority } from './resolvers/utils/allowed-church-ids'
 import { requireAuthForMutationsPlugin } from './resolvers/utils/require-auth-for-mutations'
+import {
+  createPhotoUrlPlugin,
+  resolvePhotoConfig,
+} from './resolvers/utils/photo-urls'
 import { depthLimit } from './resolvers/utils/depth-limit'
 import {
   errorReferencePlugin,
@@ -161,6 +165,8 @@ const startServer = async () => {
       requireAuthForMutationsPlugin,
       requestLoggingPlugin,
       errorReferencePlugin,
+      // Stored S3 photo URLs leave as CloudFront URLs (no DB rewrite).
+      createPhotoUrlPlugin(resolvePhotoConfig(SECRETS)),
     ],
   })
 

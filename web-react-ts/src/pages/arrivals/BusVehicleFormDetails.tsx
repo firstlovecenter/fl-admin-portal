@@ -2,6 +2,7 @@ import { useQuery } from '@apollo/client'
 import RoleView from 'auth/RoleView'
 import ApolloWrapper from 'components/base-component/ApolloWrapper'
 import CloudinaryImage from 'components/CloudinaryImage'
+import { originalUrlFor } from 'lib/photo-url'
 import CurrencySpan from 'components/CurrencySpan'
 import { ChurchContext } from 'contexts/ChurchContext'
 import { ServiceContext } from 'contexts/ServiceContext'
@@ -393,11 +394,13 @@ const BusVehicleFormDetails = () => {
                 </DialogTitle>
               </DialogHeader>
               {picturePopup && (
-                <CloudinaryImage
-                  className="h-auto w-full rounded-lg"
-                  src={picturePopup}
-                  size="respond"
-                />
+                <div className="image-container h-auto w-full rounded-lg">
+                  <img
+                    src={originalUrlFor(picturePopup)}
+                    alt={t('arrivals.vehicle.picture')}
+                    loading="lazy"
+                  />
+                </div>
               )}
               <div className="flex justify-end pt-2">
                 <Button variant="outline" onClick={() => setPictureOpen(false)}>
