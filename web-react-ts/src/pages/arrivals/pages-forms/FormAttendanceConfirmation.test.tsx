@@ -22,6 +22,8 @@ import FormAttendanceConfirmation from './FormAttendanceConfirmation'
 
 const confirmVehicle = vi.fn()
 const navigate = vi.fn()
+// The vehicle picture the mocked query returns; set per test.
+const vehicleState = vi.hoisted(() => ({ picture: '' }))
 
 vi.mock('@apollo/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@apollo/client')>()
@@ -34,7 +36,7 @@ vi.mock('@apollo/client', async (importOriginal) => {
             id: 'vr_1',
             vehicle: 'Sprinter',
             leaderDeclaration: 30,
-            picture: '',
+            picture: vehicleState.picture,
             createdAt: new Date().toISOString(),
             created_by: { fullName: 'Test Leader' },
           },
@@ -59,10 +61,6 @@ vi.mock('contexts/AuthContext', () => ({
 
 vi.mock('components/base-component/ApolloWrapper', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}))
-
-vi.mock('components/CloudinaryImage', () => ({
-  default: () => null,
 }))
 
 const renderForm = () =>
@@ -103,6 +101,8 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.unstubAllEnvs()
+  vehicleState.picture = ''
 })
 
 describe('FormAttendanceConfirmation — attendance range (SYN-276)', () => {
@@ -151,6 +151,43 @@ describe('FormAttendanceConfirmation — attendance range (SYN-276)', () => {
     })
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith('/bacenta/vehicle-details')
+    )
+  })
+})
+
+// The counter reads the attendance off the vehicle picture, so it is shown
+// as the screen-size display copy with the full-resolution original a tap away.
+describe('FormAttendanceConfirmation vehicle picture', () => {
+  const S3 =
+    'https://fl-admin-apps.s3.eu-west-2.amazonaws.com/uploads/l-1/bus.jpg'
+
+  it('shows the display copy and falls back to the original', () => {
+    vi.stubEnv('VITE_PHOTOS_CDN_DOMAIN', 'cdn.test')
+    vehicleState.picture = S3
+    renderForm()
+
+    const picture = screen.getByAltText('Vehicle Picture')
+    expect(picture).toHaveAttribute(
+      'src',
+      'https://cdn.test/display/uploads/l-1/bus.jpg.webp'
+    )
+    fireEvent.error(picture)
+    expect(screen.getByAltText('Vehicle Picture')).toHaveAttribute(
+      'src',
+      'https://cdn.test/uploads/l-1/bus.jpg'
+    )
+  })
+
+  it('opens the original in an in-app viewer', () => {
+    vi.stubEnv('VITE_PHOTOS_CDN_DOMAIN', 'cdn.test')
+    vehicleState.picture = S3
+    renderForm()
+
+    fireEvent.click(screen.getByRole('button', { name: /open original/i }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('img')).toHaveAttribute(
+      'src',
+      'https://cdn.test/uploads/l-1/bus.jpg'
     )
   })
 })

@@ -16,6 +16,10 @@ const {
   formatError,
 } = require('./resolvers/utils/error-reference')
 const {
+  createPhotoUrlPlugin,
+  resolvePhotoConfig,
+} = require('./resolvers/utils/photo-urls')
+const {
   isDownloadEvent,
   handleDownloadLambdaEvent,
 } = require('./resolvers/downloads/downloads-lambda')
@@ -130,7 +134,12 @@ const initializeServer = async () => {
       validationRules: [depthLimit()],
       // SYN-258 — codes @neo4j/graphql's auth errors before they are logged.
       formatError,
-      plugins: [requireAuthForMutationsPlugin, errorReferencePlugin],
+      // Stored S3 photo URLs leave as CloudFront URLs (no DB rewrite).
+      plugins: [
+        requireAuthForMutationsPlugin,
+        errorReferencePlugin,
+        createPhotoUrlPlugin(resolvePhotoConfig(SECRETS)),
+      ],
       formatResponse: (response) => {
         console.log('[Response] Formatting GraphQL response')
         return {

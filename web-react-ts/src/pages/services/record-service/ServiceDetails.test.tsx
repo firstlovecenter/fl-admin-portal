@@ -2,7 +2,7 @@
  * Smoke tests for ServiceDetails / ServiceDetailsNoIncome loading + empty i18n,
  * plus who can confirm an offering by hand (SYN-266).
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import {
   render,
   screen,
@@ -396,5 +396,117 @@ describe('ServiceDetails — manual offering confirmation (SYN-266)', () => {
       )
     )
     expect(alertSuccess).not.toHaveBeenCalled()
+  })
+})
+
+// Photos are served as screen-size display copies through CloudFront, with
+// the full-resolution original one tap away.
+describe('ServiceDetails photos (display copies)', () => {
+  const CDN = 'cdn.test'
+  const s3 = (key: string) =>
+    `https://fl-admin-apps.s3.eu-west-2.amazonaws.com/${key}`
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_PHOTOS_CDN_DOMAIN', CDN)
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllEnvs()
+  })
+
+  it('shows display copies and opens the original of the banking slip', () => {
+    render(
+      <MockedProvider mocks={[]} addTypename={false}>
+        <MemoryRouter>
+          <MemberContext.Provider
+            value={{
+              currentUser: {
+                id: 'user-1',
+                roles: ['leaderBacenta'],
+                noIncomeTracking: false,
+              },
+              userJobs: [],
+            }}
+          >
+            <ServiceDetails
+              service={
+                {
+                  id: 'sr-photos',
+                  attendance: 40,
+                  cash: 250,
+                  serviceDate: { date: '2026-07-20' },
+                  createdAt: '2026-07-20T10:00:00.000Z',
+                  created_by: { fullName: 'Leader One' },
+                  treasurerSelfie: s3('uploads/t-1/selfie.jpg'),
+                  familyPicture: s3('uploads/t-1/family.jpg'),
+                  bankingSlip: s3('cloudinary/banking-slips/slip.png'),
+                } as never
+              }
+              church={stubChurch}
+              loading={false}
+            />
+          </MemberContext.Provider>
+        </MemoryRouter>
+      </MockedProvider>
+    )
+
+    expect(screen.getByAltText('Treasurer Selfie')).toHaveAttribute(
+      'src',
+      `https://${CDN}/display/uploads/t-1/selfie.jpg.webp`
+    )
+    const slip = screen.getByAltText('Banking Slip')
+    expect(slip).toHaveAttribute(
+      'src',
+      `https://${CDN}/display/cloudinary/banking-slips/slip.png.webp`
+    )
+
+    // Display copy not made yet: falls back to the original.
+    fireEvent.error(slip)
+    expect(screen.getByAltText('Banking Slip')).toHaveAttribute(
+      'src',
+      `https://${CDN}/cloudinary/banking-slips/slip.png`
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /banking slip/i }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByAltText('Banking Slip')).toHaveAttribute(
+      'src',
+      `https://${CDN}/cloudinary/banking-slips/slip.png`
+    )
+  })
+
+  it('ServiceDetailsNoIncome shows display copies for on-stage pictures', () => {
+    render(
+      <MemoryRouter>
+        <ServiceDetailsNoIncome
+          service={
+            {
+              id: 'sr-2',
+              attendance: 40,
+              serviceDate: { date: '2026-07-20' },
+              createdAt: '2026-07-20T10:00:00.000Z',
+              created_by: { fullName: 'Leader One' },
+              familyPicture: s3('uploads/t-1/family.jpg'),
+              onStagePictures: [s3('uploads/t-1/stage.webp')],
+            } as never
+          }
+          church={stubChurch}
+          loading={false}
+        />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByAltText('Family Picture')).toHaveAttribute(
+      'src',
+      `https://${CDN}/display/uploads/t-1/family.jpg.webp`
+    )
+    const images = screen.getAllByRole('img')
+    expect(
+      images.some(
+        (img) =>
+          img.getAttribute('src') ===
+          `https://${CDN}/display/uploads/t-1/stage.webp.webp`
+      )
+    ).toBe(true)
   })
 })
