@@ -15,25 +15,27 @@ const webRoot = path.resolve(__dirname, '../..')
 
 const read = (p: string) => fs.readFileSync(p, 'utf8')
 
-// Amplify custom rules take `</regex/>`; HCL escapes the backslash as `\\`.
+// The SPA rewrite is infrastructure and lives in fl-infrastructure
+// (envs/_global/main.tf, module "amplify" custom_rules); it is no longer in
+// this repo. CI here cannot read that repo, so the rule is mirrored below.
+// KEEP IT IN STEP with fl-infrastructure: when a new static file type ships,
+// add its extension in BOTH places (these tests flag the miss here; the fl-infra
+// rule is what Amplify actually serves).
+const REWRITE_RULE = {
+  source:
+    '</^[^.]+$|\\.(?!(css|gif|ico|jpg|jpeg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|webmanifest|html|xml)$)([^.]+$)/>',
+  target: '/index.html',
+  status: '200',
+}
+
 const loadRewriteRule = () => {
-  const tf = read(path.join(repoRoot, 'infra/terraform/amplify.tf'))
-  // Anchored to line start so a `custom_rule` mention in a comment can't match.
-  // Only `\\` is unescaped — enough for a regex with no quotes or newlines.
-  const ruleBlock = tf.match(/^\s*custom_rule\s*\{([\s\S]*?)\n\s*\}/m)
-  if (!ruleBlock) throw new Error('custom_rule block not found in amplify.tf')
-  const field = (name: string) => {
-    const m = ruleBlock[1].match(new RegExp(`${name}\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"`))
-    if (!m) throw new Error(`custom_rule.${name} not found`)
-    return m[1].replace(/\\\\/g, '\\')
-  }
-  const source = field('source')
-  const inner = source.match(/^<\/(.*)\/>$/)
-  if (!inner) throw new Error(`custom_rule.source is not a </regex/>: ${source}`)
+  const inner = REWRITE_RULE.source.match(/^<\/(.*)\/>$/)
+  if (!inner)
+    throw new Error(`rewrite source is not a </regex/>: ${REWRITE_RULE.source}`)
   return {
     regex: new RegExp(inner[1]),
-    target: field('target'),
-    status: field('status'),
+    target: REWRITE_RULE.target,
+    status: REWRITE_RULE.status,
   }
 }
 
@@ -43,7 +45,7 @@ const walk = (dir: string): string[] =>
     return e.isDirectory() ? walk(p) : [p]
   })
 
-describe('Amplify SPA rewrite (infra/terraform/amplify.tf)', () => {
+describe('Amplify SPA rewrite (mirrors fl-infrastructure envs/_global)', () => {
   const rule = loadRewriteRule()
 
   it('rewrites to /index.html with a 200, not the old 404-200 fallback', () => {
