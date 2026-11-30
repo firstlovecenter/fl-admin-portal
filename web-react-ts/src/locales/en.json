@@ -2304,7 +2304,9 @@
     "openProfileMenu": "Open profile menu",
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
-    "goBack": "Go back"
+    "goBack": "Go back",
+    "help": "Help & Guide",
+    "openHelp": "Open help and navigation guide"
   },
   "reports": {
     "home": {
@@ -2624,7 +2626,224 @@
       "noResults": "No results for \"{{query}}\"",
       "showMore": "Show more results",
       "memberFallback": "Member",
-      "bacentaSubtitle": "{{name}} Bacenta"
+      "bacentaSubtitle": "{{name}} Bacenta",
+      "quickActions": "Quick navigation",
+      "pagesAndTasks": "Pages & tasks"
+    },
+    "help": {
+      "title": "Navigation Guide",
+      "subtitle": "Find your way around Synago quickly",
+      "filterPlaceholder": "Search any word from your pages (e.g. slip, mobilisation, defaulters)…",
+      "matchingTasks": "Matching pages & tasks",
+      "noMatchingTasks": "No pages or tasks match \"{{query}}\"",
+      "currentScopeLabel": "Active Church in Focus",
+      "currentScopeHint": "Dashboards, members, and reports reflect this church. Switch it anytime from Church in Focus in the sidebar.",
+      "onThisPage": "On this page",
+      "quickJumps": "Suggested next steps",
+      "allPages": "All available pages",
+      "replayTour": "Take guided tour",
+      "openSearch": "Open search",
+      "actions": {
+        "home": {
+          "title": "Dashboard",
+          "description": "Overview of your active church and weekly activity",
+          "keywords": "home overview dashboard start"
+        },
+        "members": {
+          "title": "Members Directory",
+          "description": "Browse, filter, and manage members in your church",
+          "keywords": "people sheep congregation directory list"
+        },
+        "addMember": {
+          "title": "Add a New Member",
+          "description": "Register a new member into a bacenta",
+          "keywords": "create register member new person sheep"
+        },
+        "services": {
+          "title": "Services & Banking",
+          "description": "Record services, attendance, offerings, and banking slips",
+          "keywords": "service attendance offering income banking sunday weekday record"
+        },
+        "arrivals": {
+          "title": "Arrivals & Bussing",
+          "description": "Track mobilisation, bussing vehicles, and Sunday arrivals",
+          "keywords": "bus bussing mobilisation vehicles arrival count transport"
+        },
+        "accounts": {
+          "title": "Accounts & Reconciliation",
+          "description": "Review church accounts, transactions, and reconciliation",
+          "keywords": "finance money reconciliation transactions bank accounts"
+        },
+        "reports": {
+          "title": "Reports & Exports",
+          "description": "View and export directory, bussing, weekday, and defaulter reports",
+          "keywords": "download csv excel export defaulters analytics summary"
+        },
+        "trends": {
+          "title": "Trends & Graphs",
+          "description": "Track attendance and income trends over recent weeks",
+          "keywords": "charts graphs history growth statistics"
+        },
+        "maps": {
+          "title": "Maps & Outreach",
+          "description": "Explore members, bacentas, and outreach venues on the map",
+          "keywords": "location map venues geography outreach"
+        },
+        "shepherdingControl": {
+          "title": "Shepherding Control",
+          "description": "Monitor leadership oversight and shepherding activity",
+          "keywords": "oversight leaders control projector"
+        },
+        "aiAssistant": {
+          "title": "AI Assistant",
+          "description": "Ask questions about your church data in plain language",
+          "keywords": "ai chat assistant ask help bot"
+        },
+        "settings": {
+          "title": "Settings & Preferences",
+          "description": "Manage language, theme, default church scope, and profile",
+          "keywords": "preferences theme dark light language profile account"
+        },
+        "reportsDirectory": {
+          "title": "Directory Report",
+          "description": "Export and review member and church directory numbers",
+          "keywords": "directory report members csv excel"
+        },
+        "reportsBussing": {
+          "title": "Bussing Report",
+          "description": "Review weekly bussing attendance and sub-church breakdowns",
+          "keywords": "bussing report bus attendance"
+        },
+        "reportsWeekday": {
+          "title": "Weekday Service Report",
+          "description": "Check weekday bacenta service records and attendance",
+          "keywords": "weekday bacenta service report"
+        },
+        "reportsDefaulters": {
+          "title": "Defaulters Report",
+          "description": "Identify churches with missing forms, banking, or cancelled services",
+          "keywords": "defaulters not banked missing form cancelled"
+        },
+        "reportsArrivals": {
+          "title": "Arrivals Report",
+          "description": "Analyze Sunday arrival counts and timing across sub-churches",
+          "keywords": "arrivals report sunday timing"
+        }
+      },
+      "pages": {
+        "dashboard": {
+          "title": "Your Dashboard",
+          "summary": "This is your home base showing key numbers and shortcuts for your currently selected Church in Focus.",
+          "tip1": "Hold multiple roles? Use Church in Focus in the sidebar to switch between churches.",
+          "tip2": "Press Ctrl+K (or ⌘K on Mac) anytime to jump to any member, church, or page.",
+          "tip3": "Use the cards below to drill into services, arrivals, or member lists."
+        },
+        "members": {
+          "title": "Directory & Members",
+          "summary": "View member profiles, bacenta assignments, and church structure details.",
+          "tip1": "Click any member or church card to open its full profile and history.",
+          "tip2": "Use Global Search to find a specific person or bacenta across your oversight."
+        },
+        "services": {
+          "title": "Services & Banking",
+          "summary": "Record weekly service attendance and offerings, upload banking slips, and check defaulters.",
+          "tip1": "Make sure the correct Church in Focus is selected before recording a service.",
+          "tip2": "Check Trends or Reports to compare weekly performance over time."
+        },
+        "arrivals": {
+          "title": "Arrivals & Bussing",
+          "summary": "Manage Sunday bussing mobilisation, vehicle records, attendance counts, and bus payments.",
+          "tip1": "Use the date selector to switch between bussing days in the current week.",
+          "tip2": "Follow each stage from mobilisation to on-the-way and confirmed arrivals."
+        },
+        "accounts": {
+          "title": "Accounts & Reconciliation",
+          "summary": "Track church financial accounts, incoming deposits, and reconciliation status.",
+          "tip1": "Review unverified transactions regularly to keep weekly reports accurate.",
+          "tip2": "Use Reports to export summaries for leadership review."
+        },
+        "reports": {
+          "title": "Reports & Trends",
+          "summary": "Analyze attendance, bussing, weekday services, and defaulters across your sub-churches.",
+          "tip1": "Drill down into sub-churches to spot areas that need follow-up.",
+          "tip2": "Switch Church in Focus in the sidebar to view reports for another level."
+        },
+        "maps": {
+          "title": "Maps & Outreach",
+          "summary": "Visualize where members, bacentas, and outreach venues are located.",
+          "tip1": "Use the map search controls to jump straight to a venue or member area.",
+          "tip2": "Tap a marker to inspect details about that bacenta or venue."
+        },
+        "shepherdingControl": {
+          "title": "Shepherding Control",
+          "summary": "High-level view for tracking shepherding compliance and leadership metrics.",
+          "tip1": "Use the filters to narrow down by church level or timeframe.",
+          "tip2": "Switch to projector view when presenting to leadership teams."
+        },
+        "aiAssistant": {
+          "title": "AI Assistant",
+          "summary": "Ask natural-language questions about your church metrics, trends, and workflows.",
+          "tip1": "Be specific about the church name or timeframe for the clearest answers.",
+          "tip2": "Revisit past conversations from the chat history sidebar."
+        },
+        "settings": {
+          "title": "Settings & Profile",
+          "summary": "Customize your display language, theme, default church scope, and notification settings.",
+          "tip1": "Set a default Church in Focus so the portal opens straight to your primary church.",
+          "tip2": "Switch between light and dark mode anytime from Settings or your profile menu."
+        },
+        "general": {
+          "title": "Navigating Synago",
+          "summary": "Use the sidebar to move between modules, or open Global Search to jump straight to any person, church, or task.",
+          "tip1": "Press Ctrl+K (or ⌘K on Mac) to search members, churches, and pages.",
+          "tip2": "Press ? anytime to reopen this contextual guide."
+        }
+      },
+      "foundOnPage": "Found on page"
+    },
+    "tour": {
+      "dialogLabel": "Guided portal tour",
+      "stepCounter": "Step {{current}} of {{total}}",
+      "skip": "Skip",
+      "back": "Back",
+      "next": "Next",
+      "done": "Done",
+      "welcome": {
+        "arrivals": {
+          "title": "Welcome to Synago Arrivals",
+          "description": "Here is a quick 30-second tour of the tools you will use to manage bussing and arrivals smoothly."
+        },
+        "teller": {
+          "title": "Welcome to Synago",
+          "description": "Here is a quick 30-second tour to help you navigate services, offerings, and search with ease."
+        },
+        "admin": {
+          "title": "Welcome to Synago",
+          "description": "Here is a quick 30-second tour of navigation, Church in Focus switching, and quick search for admins."
+        },
+        "leader": {
+          "title": "Welcome to Synago",
+          "description": "Here is a quick 30-second tour to help you find members, record services, and switch churches with ease."
+        }
+      },
+      "steps": {
+        "search": {
+          "title": "Jump anywhere with Search",
+          "description": "Click here or press Ctrl+K (⌘K on Mac) to search members, bacentas, councils, or jump straight to pages and tasks."
+        },
+        "navigation": {
+          "title": "Your main workspace",
+          "description": "Move between your Dashboard, Members, Services, Arrivals, and other tools available to your role from here."
+        },
+        "scope": {
+          "title": "Switch your Church in Focus",
+          "description": "If you serve in more than one church or role, pick which church you are working on here. Dashboards and lists update automatically."
+        },
+        "help": {
+          "title": "Help is always one click away",
+          "description": "Open Help & Guide (or press ?) anytime for tips about the page you are on, quick task links, or to replay this tour."
+        }
+      }
     }
   },
   "maps": {

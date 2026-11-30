@@ -2304,7 +2304,9 @@
     "openProfileMenu": "Profilmenü öffnen",
     "openNavigation": "Navigation öffnen",
     "closeNavigation": "Navigation schließen",
-    "goBack": "Zurück"
+    "goBack": "Zurück",
+    "help": "Hilfe & Anleitung",
+    "openHelp": "Hilfe und Navigationsanleitung öffnen"
   },
   "reports": {
     "home": {
@@ -2624,7 +2626,224 @@
       "noResults": "Keine Ergebnisse für „{{query}}“",
       "showMore": "Mehr Ergebnisse anzeigen",
       "memberFallback": "Mitglied",
-      "bacentaSubtitle": "{{name}} Bacenta"
+      "bacentaSubtitle": "{{name}} Bacenta",
+      "quickActions": "Schnellnavigation",
+      "pagesAndTasks": "Seiten & Aufgaben"
+    },
+    "help": {
+      "title": "Navigationshilfe",
+      "subtitle": "Finde dich schnell in Synago zurecht",
+      "filterPlaceholder": "Beliebiges Wort auf deinen Seiten suchen (z. B. Beleg, Mobilisierung, Säumige)…",
+      "matchingTasks": "Passende Seiten & Aufgaben",
+      "noMatchingTasks": "Keine Seiten oder Aufgaben für „{{query}}“",
+      "currentScopeLabel": "Aktive Kirche im Fokus",
+      "currentScopeHint": "Dashboards, Mitglieder und Berichte zeigen diese Kirche. Du kannst sie jederzeit unter Kirche im Fokus in der Seitenleiste wechseln.",
+      "onThisPage": "Auf dieser Seite",
+      "quickJumps": "Empfohlene nächste Schritte",
+      "allPages": "Alle verfügbaren Seiten",
+      "replayTour": "Geführte Tour starten",
+      "openSearch": "Suche öffnen",
+      "actions": {
+        "home": {
+          "title": "Dashboard",
+          "description": "Überblick über deine aktive Kirche und Wochenaktivität",
+          "keywords": "start übersicht dashboard"
+        },
+        "members": {
+          "title": "Mitgliederverzeichnis",
+          "description": "Mitglieder deiner Kirche durchsuchen, filtern und verwalten",
+          "keywords": "personen mitglieder verzeichnis liste"
+        },
+        "addMember": {
+          "title": "Neues Mitglied hinzufügen",
+          "description": "Ein neues Mitglied in einer Bacenta registrieren",
+          "keywords": "erstellen registrieren neues mitglied"
+        },
+        "services": {
+          "title": "Gottesdienste & Banking",
+          "description": "Gottesdienste, Anwesenheit, Opfer und Einzahlungen erfassen",
+          "keywords": "gottesdienst anwesenheit opfer einnahmen bank sonntag"
+        },
+        "arrivals": {
+          "title": "Ankünfte & Busse",
+          "description": "Mobilisierung, Busfahrzeuge und Sonntagsankünfte verfolgen",
+          "keywords": "bus mobilisierung fahrzeuge ankünfte transport"
+        },
+        "accounts": {
+          "title": "Konten & Abgleich",
+          "description": "Kirchenkonten, Transaktionen und Abgleiche prüfen",
+          "keywords": "finanzen geld abgleich konten"
+        },
+        "reports": {
+          "title": "Berichte & Exporte",
+          "description": "Berichte zu Mitgliedern, Bussen und Säumigen ansehen und exportieren",
+          "keywords": "download csv excel export berichte"
+        },
+        "trends": {
+          "title": "Trends & Diagramme",
+          "description": "Anwesenheits- und Einnahmentrends über Wochen verfolgen",
+          "keywords": "diagramme verlauf wachstum statistik"
+        },
+        "maps": {
+          "title": "Karten & Outreach",
+          "description": "Mitglieder, Bacentas und Orte auf der Karte erkunden",
+          "keywords": "karte orte geografie outreach"
+        },
+        "shepherdingControl": {
+          "title": "Shepherding Control",
+          "description": "Leitungsübersicht und Hirtendienst-Aktivität überwachen",
+          "keywords": "aufsicht leiter kontrolle"
+        },
+        "aiAssistant": {
+          "title": "KI-Assistent",
+          "description": "Fragen zu deinen Kirchendaten in natürlicher Sprache stellen",
+          "keywords": "ki chat assistent hilfe"
+        },
+        "settings": {
+          "title": "Einstellungen",
+          "description": "Sprache, Design, Standard-Kirche und Profil verwalten",
+          "keywords": "einstellungen design dunkel hell sprache profil"
+        },
+        "reportsDirectory": {
+          "title": "Verzeichnisbericht",
+          "description": "Mitglieder- und Kirchenzahlen ansehen und exportieren",
+          "keywords": "bericht verzeichnis mitglieder csv excel"
+        },
+        "reportsBussing": {
+          "title": "Busbericht",
+          "description": "Wöchentliche Busanwesenheit nach Unterkirchen prüfen",
+          "keywords": "bericht bus anwesenheit"
+        },
+        "reportsWeekday": {
+          "title": "Wochengottesdienst-Bericht",
+          "description": "Bacenta-Gottesdienste unter der Woche prüfen",
+          "keywords": "bericht woche bacenta gottesdienst"
+        },
+        "reportsDefaulters": {
+          "title": "Säumigen-Bericht",
+          "description": "Kirchen mit fehlenden Formularen oder Einzahlungen finden",
+          "keywords": "säumige nicht eingezahlt fehlend abgesagt"
+        },
+        "reportsArrivals": {
+          "title": "Ankunftsbericht",
+          "description": "Sonntagsankünfte und Zeiten nach Unterkirchen auswerten",
+          "keywords": "bericht ankünfte sonntag"
+        }
+      },
+      "pages": {
+        "dashboard": {
+          "title": "Dein Dashboard",
+          "summary": "Deine Startseite mit den wichtigsten Kennzahlen für deine gewählte Kirche im Fokus.",
+          "tip1": "Mehrere Rollen? Wechsle deine Kirche im Fokus in der Seitenleiste.",
+          "tip2": "Drücke Strg+K (oder ⌘K auf dem Mac), um sofort zu Mitgliedern oder Seiten zu springen.",
+          "tip3": "Nutze die Karten unten für Gottesdienste, Ankünfte oder Mitglieder."
+        },
+        "members": {
+          "title": "Verzeichnis & Mitglieder",
+          "summary": "Mitgliederprofile, Bacentas und Kirchenstrukturen ansehen.",
+          "tip1": "Klicke auf ein Mitglied oder eine Kirche für das vollständige Profil.",
+          "tip2": "Nutze die globale Suche, um Personen schnell zu finden."
+        },
+        "services": {
+          "title": "Gottesdienste & Banking",
+          "summary": "Wöchentliche Anwesenheit und Opfer erfassen, Belege hochladen und Säumige prüfen.",
+          "tip1": "Prüfe deine Kirche im Fokus, bevor du einen Gottesdienst einträgst.",
+          "tip2": "Nutze Trends oder Berichte für den Wochenvergleich."
+        },
+        "arrivals": {
+          "title": "Ankünfte & Busse",
+          "summary": "Sonntags-Mobilisierung, Fahrzeuge, Zählungen und Buszahlungen verwalten.",
+          "tip1": "Nutze die Datumsauswahl für die Bustage dieser Woche.",
+          "tip2": "Verfolge jeden Schritt von der Mobilisierung bis zur bestätigten Ankunft."
+        },
+        "accounts": {
+          "title": "Konten & Abgleich",
+          "summary": "Finanzkonten, Einzahlungen und Abgleichstatus im Blick behalten.",
+          "tip1": "Prüfe offene Transaktionen regelmäßig.",
+          "tip2": "Exportiere Zusammenfassungen über Berichte."
+        },
+        "reports": {
+          "title": "Berichte & Trends",
+          "summary": "Anwesenheit, Busse, Wochengottesdienste und Säumige auswerten.",
+          "tip1": "Öffne Unterkirchen, um Handlungsbedarf zu erkennen.",
+          "tip2": "Wechsle die Kirche im Fokus für eine andere Ebene."
+        },
+        "maps": {
+          "title": "Karten & Outreach",
+          "summary": "Standorte von Mitgliedern, Bacentas und Outreach-Orten anzeigen.",
+          "tip1": "Nutze die Kartensuche für Orte oder Bereiche.",
+          "tip2": "Tippe auf eine Markierung für Details."
+        },
+        "shepherdingControl": {
+          "title": "Shepherding Control",
+          "summary": "Übersicht zur Verfolgung von Hirtendienst- und Leitungskennzahlen.",
+          "tip1": "Filtere nach Kirchenebene oder Zeitraum.",
+          "tip2": "Nutze die Projektoransicht für Präsentationen."
+        },
+        "aiAssistant": {
+          "title": "KI-Assistent",
+          "summary": "Stelle Fragen zu Kirchenkennzahlen und Abläufen in natürlicher Sprache.",
+          "tip1": "Nenne Kirche und Zeitraum für besonders genaue Antworten.",
+          "tip2": "Öffne frühere Gespräche im Verlauf."
+        },
+        "settings": {
+          "title": "Einstellungen & Profil",
+          "summary": "Sprache, Design, Standard-Kirche und Benachrichtigungen anpassen.",
+          "tip1": "Lege eine Standard-Kirche im Fokus fest.",
+          "tip2": "Wechsle jederzeit zwischen hellem und dunklem Modus."
+        },
+        "general": {
+          "title": "Navigation in Synago",
+          "summary": "Nutze die Seitenleiste oder die globale Suche, um direkt zu Personen, Kirchen oder Aufgaben zu gelangen.",
+          "tip1": "Drücke Strg+K (⌘K auf Mac) für die globale Suche.",
+          "tip2": "Drücke jederzeit ?, um diese Hilfe wieder zu öffnen."
+        }
+      },
+      "foundOnPage": "Auf der Seite gefunden"
+    },
+    "tour": {
+      "dialogLabel": "Geführte Portal-Tour",
+      "stepCounter": "Schritt {{current}} von {{total}}",
+      "skip": "Überspringen",
+      "back": "Zurück",
+      "next": "Weiter",
+      "done": "Fertig",
+      "welcome": {
+        "arrivals": {
+          "title": "Willkommen bei Synago Ankünfte",
+          "description": "Eine kurze 30-Sekunden-Tour durch die wichtigsten Werkzeuge für Busse und Ankünfte."
+        },
+        "teller": {
+          "title": "Willkommen bei Synago",
+          "description": "Eine kurze 30-Sekunden-Tour durch Gottesdienste, Opfer und die Schnellsuche."
+        },
+        "admin": {
+          "title": "Willkommen bei Synago",
+          "description": "Eine kurze 30-Sekunden-Tour durch Navigation, Kirchenwechsel und Schnellsuche."
+        },
+        "leader": {
+          "title": "Willkommen bei Synago",
+          "description": "Eine kurze 30-Sekunden-Tour, damit du Mitglieder findest, Gottesdienste erfasst und Kirchen einfach wechselst."
+        }
+      },
+      "steps": {
+        "search": {
+          "title": "Überallhin mit der Suche",
+          "description": "Klicke hier oder drücke Strg+K (⌘K), um Mitglieder, Kirchen oder Seiten und Aufgaben sofort zu öffnen."
+        },
+        "navigation": {
+          "title": "Dein Hauptbereich",
+          "description": "Wechsle hier zwischen Dashboard, Mitgliedern, Gottesdiensten, Ankünften und weiteren Werkzeugen."
+        },
+        "scope": {
+          "title": "Kirche im Fokus wechseln",
+          "description": "Wenn du mehrere Rollen hast, wähle hier deine aktive Kirche. Dashboards und Listen passen sich automatisch an."
+        },
+        "help": {
+          "title": "Hilfe ist immer einen Klick entfernt",
+          "description": "Öffne Hilfe & Anleitung (oder drücke ?) jederzeit für Seitentipps oder um diese Tour erneut zu starten."
+        }
+      }
     }
   },
   "maps": {
