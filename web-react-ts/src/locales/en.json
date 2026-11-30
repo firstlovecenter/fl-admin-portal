@@ -2976,6 +2976,11 @@
     "noPastChats": "No past chats yet. Ask a question to start one.",
     "deleteChat": "Delete chat",
     "todaysTip": "Today’s tip",
-    "readNext": "Read next:"
+    "readNext": "Read next:",
+    "stages": {
+      "searching": "Searching teachings…",
+      "weaving": "Connecting passages…",
+      "composing": "Composing response…"
+    }
   }
 }

@@ -2976,6 +2976,11 @@
     "noPastChats": "Aucune conversation pour le moment. Posez une question pour commencer.",
     "deleteChat": "Supprimer la conversation",
     "todaysTip": "Conseil du jour",
-    "readNext": "À lire ensuite :"
+    "readNext": "À lire ensuite :",
+    "stages": {
+      "searching": "Recherche dans les enseignements…",
+      "weaving": "Mise en lien des passages…",
+      "composing": "Rédaction de la réponse…"
+    }
   }
 }
