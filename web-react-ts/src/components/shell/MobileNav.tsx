@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
-import { ChevronDown, LogOut, Moon, Search, Sun } from 'lucide-react'
+import { ChevronDown, HelpCircle, LogOut, Moon, Search, Sun } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -91,6 +91,7 @@ interface MobileNavProps {
   userName?: string
   userImageUrl?: string
   onOpenSearch?: () => void
+  onOpenHelp?: () => void
 }
 
 export const MobileNav = ({
@@ -99,6 +100,7 @@ export const MobileNav = ({
   userName,
   userImageUrl,
   onOpenSearch,
+  onOpenHelp,
 }: MobileNavProps) => {
   const { t } = useTranslation()
   const { logout } = useAuthContext()
@@ -188,6 +190,22 @@ export const MobileNav = ({
           {visibleSecondary.map((item) => (
             <MobileNavItem key={item.to} item={item} onClose={onClose} />
           ))}
+
+          {onOpenHelp && (
+            <motion.button
+              type="button"
+              variants={itemVariants}
+              onClick={() => {
+                onClose()
+                onOpenHelp()
+              }}
+              aria-label={t('nav.openHelp')}
+              className="flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+            >
+              <HelpCircle className="size-4 shrink-0" />
+              {t('nav.help')}
+            </motion.button>
+          )}
 
           <motion.div variants={itemVariants} className="mt-1.5">
             <LanguageSwitcher variant="row" align="start" side="top" />

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   ChevronDown,
+  HelpCircle,
   LogOut,
   Moon,
   PanelLeftClose,
@@ -93,10 +94,12 @@ export const Sidebar = ({
   userName,
   userImageUrl,
   onOpenSearch,
+  onOpenHelp,
 }: {
   userName?: string
   userImageUrl?: string
   onOpenSearch?: () => void
+  onOpenHelp?: () => void
 }) => {
   const { t } = useTranslation()
   const [open, setOpen] = useState(true)
@@ -198,6 +201,7 @@ export const Sidebar = ({
           {onOpenSearch && (
             <button
               type="button"
+              data-tour="shell-search"
               onClick={onOpenSearch}
               aria-label={t('nav.openSearch')}
               title={`${t('nav.search')} (${shortcut})`}
@@ -227,13 +231,19 @@ export const Sidebar = ({
             </button>
           )}
 
-          {visiblePrimary.map((item) => (
-            <DesktopNavItem key={item.to} item={item} open={open} />
-          ))}
+          <div data-tour="shell-primary-nav" className="space-y-0.5">
+            {visiblePrimary.map((item) => (
+              <DesktopNavItem key={item.to} item={item} open={open} />
+            ))}
+          </div>
 
           <div className="my-2 h-px bg-sidebar-border" />
 
-          {open && <ChurchRoleScopePicker />}
+          {open && (
+            <div data-tour="shell-scope-picker">
+              <ChurchRoleScopePicker />
+            </div>
+          )}
 
           <ChurchScopeNavItem open={open} />
 
@@ -244,6 +254,34 @@ export const Sidebar = ({
 
         {/* Footer */}
         <div className="shrink-0 border-t border-sidebar-border px-2 py-3">
+          {onOpenHelp && (
+            <button
+              type="button"
+              data-tour="shell-help-trigger"
+              onClick={onOpenHelp}
+              aria-label={t('nav.openHelp')}
+              title={`${t('nav.help')} (?)`}
+              className="mb-1 flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+            >
+              <HelpCircle className="size-5 shrink-0" />
+              <AnimatePresence>
+                {open && (
+                  <motion.span
+                    initial={{ opacity: 0, width: 0 }}
+                    animate={{ opacity: 1, width: 'auto' }}
+                    exit={{ opacity: 0, width: 0 }}
+                    transition={{ duration: 0.12 }}
+                    className="flex flex-1 items-center justify-between overflow-hidden whitespace-nowrap"
+                  >
+                    <span>{t('nav.help')}</span>
+                    <kbd className="ml-2 inline-block rounded border border-sidebar-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      ?
+                    </kbd>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+          )}
           {open ? (
             <LanguageSwitcher
               variant="row"

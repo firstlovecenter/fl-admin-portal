@@ -1,10 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { PanelLeftOpen, PanelLeftClose } from 'lucide-react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
+import { HelpCircle, PanelLeftOpen, PanelLeftClose } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { MemberContext } from 'contexts/MemberContext'
 import { Sidebar } from './Sidebar'
 import { MobileNav } from './MobileNav'
 import { BackButton } from './BackButton'
 import SearchPalette from './SearchPalette'
+import { HelpDrawer } from './help/HelpDrawer'
+import { GuidedTour } from './help/GuidedTour'
+import { hasCompletedTour } from './help/help-registry'
 
 interface AppShellProps {
   children: ReactNode
@@ -12,6 +16,16 @@ interface AppShellProps {
   subtitle?: string
   userName?: string
   userImageUrl?: string
+}
+
+const isEditableTarget = (target: EventTarget | null) => {
+  const el = target as HTMLElement | null
+  return Boolean(
+    el?.isContentEditable ||
+      el?.tagName === 'INPUT' ||
+      el?.tagName === 'TEXTAREA' ||
+      el?.tagName === 'SELECT'
+  )
 }
 
 /**
@@ -28,31 +42,47 @@ export const AppShell = ({
   userImageUrl,
 }: AppShellProps) => {
   const { t } = useTranslation()
+  const memberContext = useContext(MemberContext)
+  const currentUser = memberContext?.currentUser
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
 
-  // Global Cmd/Ctrl+K shortcut to open the search palette. Skip when the
-  // user is typing in a form field so we don't hijack edits.
+  // Global shortcuts: Cmd/Ctrl+K for search palette, '?' for contextual help.
+  // Skip when the user is typing in a form field so we don't hijack edits.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'k' || !(event.metaKey || event.ctrlKey)) return
-      const target = event.target as HTMLElement | null
-      if (
-        target?.isContentEditable ||
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.tagName === 'SELECT'
-      ) {
+      if (isEditableTarget(event.target)) return
+
+      if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault()
+        setSearchOpen(true)
         return
       }
-      event.preventDefault()
-      setSearchOpen(true)
+
+      if (event.key === '?' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault()
+        setHelpOpen((prev) => !prev)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // Launch the guided tour once for first-time signed-in users.
+  useEffect(() => {
+    const userId = currentUser?.id
+    if (!userId || hasCompletedTour(userId)) return
+    const timer = window.setTimeout(() => {
+      setTourOpen(true)
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [currentUser?.id])
+
   const openSearch = () => setSearchOpen(true)
+  const openHelp = () => setHelpOpen(true)
+  const startTour = () => setTourOpen(true)
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -62,6 +92,7 @@ export const AppShell = ({
           userName={userName}
           userImageUrl={userImageUrl}
           onOpenSearch={openSearch}
+          onOpenHelp={openHelp}
         />
       </div>
 
@@ -70,8 +101,16 @@ export const AppShell = ({
         {/* PWA back button — only renders in standalone mode */}
         <BackButton className="absolute left-3 top-3 z-20 md:hidden" />
 
-        {/* Floating mobile chrome — nav toggle only (language lives in MobileNav / Settings) */}
+        {/* Floating mobile chrome — help & nav toggle (language lives in MobileNav / Settings) */}
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={openHelp}
+            className="flex size-11 items-center justify-center rounded-full border border-sidebar-border bg-background text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t('nav.openHelp')}
+          >
+            <HelpCircle className="size-4" />
+          </button>
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
@@ -98,9 +137,19 @@ export const AppShell = ({
         userName={userName}
         userImageUrl={userImageUrl}
         onOpenSearch={openSearch}
+        onOpenHelp={openHelp}
       />
 
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
+
+      <HelpDrawer
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        onStartTour={startTour}
+        onOpenSearch={openSearch}
+      />
+
+      <GuidedTour open={tourOpen} onOpenChange={setTourOpen} />
     </div>
   )
 }
