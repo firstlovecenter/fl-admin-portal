@@ -11,6 +11,7 @@ import RoleView from 'auth/RoleView'
 import { permitAdminArrivals } from 'permission-utils'
 import CurrencySpan from 'components/CurrencySpan'
 import CloudinaryImage from 'components/CloudinaryImage'
+import { originalUrlFor } from 'lib/photo-url'
 import { Button } from 'components/ui/button'
 import { Card, CardContent } from 'components/ui/card'
 import {
@@ -349,7 +350,7 @@ const BusFormDetails = () => {
               </DialogHeader>
               {lightboxSrc && (
                 <img
-                  src={lightboxSrc}
+                  src={originalUrlFor(lightboxSrc)}
                   alt={t('arrivals.bussing.fullSizePicture')}
                   className="max-h-[80svh] w-full rounded-lg object-contain"
                 />

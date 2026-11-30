@@ -138,6 +138,11 @@
       "placeholder": "Search Churches or Leader",
       "ariaLabel": "Church Search"
     },
+    "photo": {
+      "openOriginal": "Open original",
+      "originalTitle": "Original photo",
+      "close": "Close"
+    },
     "imageUpload": {
       "uploading": "Uploading…",
       "dropToUpload": "Drop to upload",

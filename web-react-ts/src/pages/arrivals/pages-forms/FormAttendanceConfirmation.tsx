@@ -12,7 +12,8 @@ import SubmitButton from 'components/formik/SubmitButton'
 import { alertMsg, throwToSentry } from 'global-utils'
 import Input from 'components/formik/Input'
 import Textarea from 'components/formik/Textarea'
-import CloudinaryImage from 'components/CloudinaryImage'
+import Photo from 'components/Photo'
+import { LAZY_IMAGE_PLACEHOLDER } from 'components/CloudinaryImage'
 import Select from 'components/formik/Select'
 import { Alert, AlertDescription } from 'components/ui/alert'
 import { Button } from 'components/ui/button'
@@ -144,141 +145,150 @@ const FormAttendanceConfirmation = () => {
             </>
           )}
         </StickyPageHeader>
-      <div className="mx-auto w-full max-w-screen-md space-y-4 px-4 py-5">
+        <div className="mx-auto w-full max-w-screen-md space-y-4 px-4 py-5">
+          {!loading && vehicle && !isRecordFromToday && (
+            <Alert variant="destructive">
+              <AlertTriangle className="size-4" />
+              <AlertDescription>
+                {t('arrivals.form.notTodayCount')}
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {!loading && vehicle && !isRecordFromToday && (
-          <Alert variant="destructive">
-            <AlertTriangle className="size-4" />
-            <AlertDescription>
-              {t('arrivals.form.notTodayCount')}
-            </AlertDescription>
-          </Alert>
-        )}
+          <Card>
+            <CardContent className="space-y-2 p-4">
+              <div className="image-container w-full rounded-lg object-cover">
+                <Photo
+                  src={vehicle?.picture || LAZY_IMAGE_PLACEHOLDER}
+                  alt={t('arrivals.vehicle.picture')}
+                  loading="lazy"
+                  openOriginal={!!vehicle?.picture}
+                />
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {t('arrivals.form.claimedAttendance')}
+                {': '}
+                <span className="font-semibold text-[hsl(var(--maps))]">
+                  {vehicle?.leaderDeclaration || 0}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardContent className="space-y-2 p-4">
-            <CloudinaryImage
-              className="w-full rounded-lg object-cover"
-              src={vehicle?.picture}
-              size="respond"
-            />
-            <div className="text-sm text-muted-foreground">
-              {t('arrivals.form.claimedAttendance')}
-              {': '}
-              <span className="font-semibold text-[hsl(var(--maps))]">
-                {vehicle?.leaderDeclaration || 0}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+          <Formik
+            initialValues={initialValues}
+            validationSchema={validationSchema}
+            onSubmit={onSubmit}
+          >
+            {(formik) => (
+              <Form className="space-y-4">
+                <Input
+                  name="attendance"
+                  type="number"
+                  label={t('arrivals.form.attendanceFromPicture')}
+                  placeholder={vehicle?.leaderDeclaration.toString()}
+                />
+                <Select
+                  name="vehicle"
+                  label={t('arrivals.form.vehicleType')}
+                  options={VEHICLE_OPTIONS_WITH_CAR}
+                  defaultOption={t('arrivals.form.selectVehicleType')}
+                />
 
-        <Formik
-          initialValues={initialValues}
-          validationSchema={validationSchema}
-          onSubmit={onSubmit}
-        >
-          {(formik) => (
-            <Form className="space-y-4">
-              <Input
-                name="attendance"
-                type="number"
-                label={t('arrivals.form.attendanceFromPicture')}
-                placeholder={vehicle?.leaderDeclaration.toString()}
-              />
-              <Select
-                name="vehicle"
-                label={t('arrivals.form.vehicleType')}
-                options={VEHICLE_OPTIONS_WITH_CAR}
-                defaultOption={t('arrivals.form.selectVehicleType')}
-              />
-
-              <Textarea name="comments" label={t('arrivals.common.comments')} />
-              <Card className="text-center">
-                <CardContent className="p-4">
-                  {t('arrivals.form.approveVehicleTopUp')}
-                </CardContent>
-                <CardFooter className="justify-center p-4 pt-0">
-                  <Dialog
-                    open={show}
-                    onOpenChange={(open) => !open && handleClose()}
-                  >
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>
-                          {t('arrivals.form.confirmAttendanceTitle')}
-                        </DialogTitle>
-                        <DialogDescription>
-                          {t('shared.confirmDialog.reviewDetails')}
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-3 py-1 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-muted-foreground">
-                            {t('arrivals.form.claimedAttendance')}
-                          </span>
-                          <div className="flex items-center gap-2 font-medium tabular-nums text-foreground">
-                            <span>{vehicle?.leaderDeclaration ?? 0}</span>
-                            {String(formik.values.attendance) !==
-                              String(vehicle?.leaderDeclaration) && (
-                              <>
-                                <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                                <span className="text-warning">
-                                  {formik.values.attendance}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        {formik.values.vehicle !== vehicle?.vehicle && (
+                <Textarea
+                  name="comments"
+                  label={t('arrivals.common.comments')}
+                />
+                <Card className="text-center">
+                  <CardContent className="p-4">
+                    {t('arrivals.form.approveVehicleTopUp')}
+                  </CardContent>
+                  <CardFooter className="justify-center p-4 pt-0">
+                    <Dialog
+                      open={show}
+                      onOpenChange={(open) => !open && handleClose()}
+                    >
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>
+                            {t('arrivals.form.confirmAttendanceTitle')}
+                          </DialogTitle>
+                          <DialogDescription>
+                            {t('shared.confirmDialog.reviewDetails')}
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-3 py-1 text-sm">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-muted-foreground">
-                              {t('arrivals.form.vehicleType')}
+                              {t('arrivals.form.claimedAttendance')}
                             </span>
-                            <div className="flex items-center gap-2 font-medium text-foreground">
-                              <span>{vehicle?.vehicle}</span>
-                              <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                              <span className="text-warning">
-                                {formik.values.vehicle}
-                              </span>
+                            <div className="flex items-center gap-2 font-medium tabular-nums text-foreground">
+                              <span>{vehicle?.leaderDeclaration ?? 0}</span>
+                              {String(formik.values.attendance) !==
+                                String(vehicle?.leaderDeclaration) && (
+                                <>
+                                  <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-warning">
+                                    {formik.values.attendance}
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
-                        )}
-                        {formik.values.comments && (
-                          <div className="flex flex-col gap-1">
-                            <span className="text-muted-foreground">
-                              {t('arrivals.common.comments')}
-                            </span>
-                            <span className="font-medium text-foreground">
-                              {formik.values.comments}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                      <DialogFooter>
-                        <Button variant="outline" onClick={handleClose}>
-                          {t('shared.actions.edit')}
-                        </Button>
-                        <SubmitButton
-                          onClick={formik.handleSubmit}
-                          formik={formik}
-                          disabled={!isRecordFromToday}
-                        />
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
-                  <Button
-                    type="button"
-                    onClick={handleShow}
-                    disabled={!formik.isValid || formik.isSubmitting || !isRecordFromToday}
-                  >
-                    {t('services.form.reviewAndSubmit')}
-                  </Button>
-                </CardFooter>
-              </Card>
-            </Form>
-          )}
-        </Formik>
-      </div>
+                          {formik.values.vehicle !== vehicle?.vehicle && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-muted-foreground">
+                                {t('arrivals.form.vehicleType')}
+                              </span>
+                              <div className="flex items-center gap-2 font-medium text-foreground">
+                                <span>{vehicle?.vehicle}</span>
+                                <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-warning">
+                                  {formik.values.vehicle}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                          {formik.values.comments && (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-muted-foreground">
+                                {t('arrivals.common.comments')}
+                              </span>
+                              <span className="font-medium text-foreground">
+                                {formik.values.comments}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={handleClose}>
+                            {t('shared.actions.edit')}
+                          </Button>
+                          <SubmitButton
+                            onClick={formik.handleSubmit}
+                            formik={formik}
+                            disabled={!isRecordFromToday}
+                          />
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                    <Button
+                      type="button"
+                      onClick={handleShow}
+                      disabled={
+                        !formik.isValid ||
+                        formik.isSubmitting ||
+                        !isRecordFromToday
+                      }
+                    >
+                      {t('services.form.reviewAndSubmit')}
+                    </Button>
+                  </CardFooter>
+                </Card>
+              </Form>
+            )}
+          </Formik>
+        </div>
       </div>
     </ApolloWrapper>
   )

@@ -268,3 +268,40 @@ describe('DISPLAY_VEHICLE_PAYMENT_RECORDS selection (SYN-283)', () => {
     expect(vehicleRecordFields()).not.toContain('vehicleCost')
   })
 })
+
+// The vehicle picture opens at full resolution: the dialog shows the
+// original through CloudFront, not the screen-size display copy.
+describe('FormPayVehicleRecord vehicle picture', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('opens the original vehicle picture through the CDN', () => {
+    vi.stubEnv('VITE_PHOTOS_CDN_DOMAIN', 'cdn.test')
+    renderPage({
+      ...bareVehicle,
+      picture:
+        'https://fl-admin-apps.s3.eu-west-2.amazonaws.com/uploads/l-1/bus.jpg',
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Click Here' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('img')).toHaveAttribute(
+      'src',
+      'https://cdn.test/uploads/l-1/bus.jpg'
+    )
+  })
+
+  it('keeps the stored URL when the CDN is not configured', () => {
+    vi.stubEnv('VITE_PHOTOS_CDN_DOMAIN', '')
+    const picture =
+      'https://fl-admin-apps.s3.eu-west-2.amazonaws.com/uploads/l-1/bus.jpg'
+    renderPage({ ...bareVehicle, picture })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Click Here' }))
+    expect(within(screen.getByRole('dialog')).getByRole('img')).toHaveAttribute(
+      'src',
+      picture
+    )
+  })
+})

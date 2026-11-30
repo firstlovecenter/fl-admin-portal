@@ -13,7 +13,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { MockedProvider, MockedResponse } from '@apollo/client/testing'
@@ -98,7 +98,7 @@ const displayMemberChurchMock: MockedResponse = {
   },
 }
 
-function renderPage() {
+function renderPage(bioMock: MockedResponse = displayMemberBioMock) {
   return render(
     <MemoryRouter initialEntries={['/user-profile']}>
       <MockedProvider
@@ -107,8 +107,8 @@ function renderPage() {
         // once more than a bare single-consumption MockedProvider mock
         // allows ("No more mocked responses" otherwise).
         mocks={[
-          displayMemberBioMock,
-          displayMemberBioMock,
+          bioMock,
+          bioMock,
           displayMemberChurchMock,
           displayMemberChurchMock,
         ]}
@@ -172,5 +172,54 @@ describe('DisplayPage (user-profile) i18n', () => {
     // "Bacenta" is an untranslated loanword per kb/01-glossary.md — same
     // text in every locale.
     expect(screen.getByText('Bacenta')).toBeInTheDocument()
+  })
+})
+
+// The profile photo is the screen-size display copy through CloudFront, with
+// the full-resolution original one tap away.
+describe('DisplayPage profile photo', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const PICTURE =
+    'https://fl-admin-apps.s3.eu-west-2.amazonaws.com/uploads/kwame-owusu-member-1/me.jpg'
+  const withPicture: MockedResponse = {
+    ...displayMemberBioMock,
+    result: {
+      data: {
+        members: [
+          {
+            ...(displayMemberBioMock.result as { data: { members: object[] } })
+              .data.members[0],
+            pictureUrl: PICTURE,
+          },
+        ],
+      },
+    },
+  }
+
+  it('shows the display copy and opens the original', async () => {
+    vi.stubEnv('VITE_PHOTOS_CDN_DOMAIN', 'cdn.test')
+    renderPage(withPicture)
+
+    const open = await screen.findByRole('button', { name: /open original/i })
+    expect(document.querySelector('.image-container img')).toHaveAttribute(
+      'src',
+      'https://cdn.test/display/uploads/kwame-owusu-member-1/me.jpg.webp'
+    )
+    fireEvent.click(open)
+    expect(screen.getByRole('dialog').querySelector('img')).toHaveAttribute(
+      'src',
+      'https://cdn.test/uploads/kwame-owusu-member-1/me.jpg'
+    )
+  })
+
+  it('has no Open original control without a photo', async () => {
+    renderPage()
+    await screen.findByText('Kwame Owusu')
+    expect(
+      screen.queryByRole('button', { name: /open original/i })
+    ).not.toBeInTheDocument()
   })
 })

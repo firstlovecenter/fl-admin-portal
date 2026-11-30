@@ -83,6 +83,18 @@ jest.mock(
   () => ({ errorReferencePlugin: {}, formatError: jest.fn() }),
   { virtual: true }
 )
+const mockPhotoUrlPlugin = { photo: true }
+jest.mock(
+  './resolvers/utils/photo-urls',
+  () => ({
+    createPhotoUrlPlugin: jest.fn(() => mockPhotoUrlPlugin),
+    resolvePhotoConfig: jest.fn((secrets) => ({
+      cdnDomain: secrets?.VITE_PHOTOS_CDN_DOMAIN,
+      bucket: 'fl-admin-apps',
+    })),
+  }),
+  { virtual: true }
+)
 jest.mock(
   './resolvers/downloads/downloads-lambda',
   () => ({
@@ -191,6 +203,18 @@ describe('graphql handler — CORS preflight, DEVELOPMENT branch (SECRETS warm)'
     const [config] = ApolloServer.mock.calls[ApolloServer.mock.calls.length - 1]
 
     expect(config.plugins).toContain(errorReferencePlugin)
+  })
+
+  it('registers the photo URL plugin built from the loaded secrets', () => {
+    const { ApolloServer } = require('@apollo/server')
+    const photoUrls = require('./resolvers/utils/photo-urls')
+
+    const [config] = ApolloServer.mock.calls[ApolloServer.mock.calls.length - 1]
+
+    expect(photoUrls.resolvePhotoConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ JWT_SECRET: 'test-secret' })
+    )
+    expect(config.plugins).toContain(mockPhotoUrlPlugin)
   })
 
   it('registers the shared formatError so @neo4j/graphql auth errors get a code (SYN-258)', () => {

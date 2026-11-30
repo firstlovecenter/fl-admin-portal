@@ -138,6 +138,11 @@
       "placeholder": "Buscar iglesias o líder",
       "ariaLabel": "Búsqueda de iglesias"
     },
+    "photo": {
+      "openOriginal": "Abrir original",
+      "originalTitle": "Foto original",
+      "close": "Cerrar"
+    },
     "imageUpload": {
       "uploading": "Subiendo…",
       "dropToUpload": "Suelta para subir",
