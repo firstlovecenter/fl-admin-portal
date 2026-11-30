@@ -151,7 +151,7 @@ export const Sidebar = ({
         aria-expanded={open}
         title={open ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
         onClick={() => setOpen((v) => !v)}
-        className="absolute right-0 top-2 z-30 size-11 rounded-full border border-sidebar-border bg-background text-muted-foreground shadow-sm hover:bg-accent hover:text-foreground"
+        className="absolute right-0 top-2 z-30 size-11 rounded-full border border-border bg-card text-foreground shadow-md hover:bg-accent"
       >
         {open ? (
           <PanelLeftClose className="size-4" />

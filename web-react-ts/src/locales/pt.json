@@ -2976,6 +2976,11 @@
     "noPastChats": "Ainda não há conversas anteriores. Faça uma pergunta para começar.",
     "deleteChat": "Eliminar conversa",
     "todaysTip": "Dica de hoje",
-    "readNext": "Ler a seguir:"
+    "readNext": "Ler a seguir:",
+    "stages": {
+      "searching": "Pesquisando ensinamentos…",
+      "weaving": "Conectando passagens…",
+      "composing": "Escrevendo resposta…"
+    }
   }
 }
