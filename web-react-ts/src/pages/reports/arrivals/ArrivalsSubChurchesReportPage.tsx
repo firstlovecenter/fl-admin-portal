@@ -26,6 +26,7 @@ import type {
 import useArrivalsExport, {
   type ArrivalsTargetLevel,
 } from 'pages/arrivals/utils/useArrivalsExport'
+import useCanExportArrivals from 'pages/arrivals/utils/useCanExportArrivals'
 
 // Arrivals supports the same scope subset as Defaulters (Campus / Stream
 // / Council). See backend `ARRIVALS_SUMMARY_AT_LEVEL` for the wired combos.
@@ -203,8 +204,10 @@ const ArrivalsSubChurchesReportPage = () => {
   const discardChanges = () => setDraftLevels(appliedLevels)
 
   const downloadLevel = isArrivalsDownloadLevel(churchType) ? churchType : null
+  // SYN-294 — see ArrivalsReportPage: skip the request the API would refuse.
+  const canExport = useCanExportArrivals(downloadLevel)
   const { payload, loading, error } = useArrivalsExport(
-    pickerScope ? downloadLevel : null,
+    pickerScope && canExport ? downloadLevel : null,
     churchId,
     arrivalDate,
     appliedTarget
@@ -264,6 +267,23 @@ const ArrivalsSubChurchesReportPage = () => {
           <AlertTriangle className="size-4" />
           <AlertDescription>
             {t('reports.arrivals.subChurchUnavailable')}
+          </AlertDescription>
+        </Alert>
+      </ReportPageShell>
+    )
+  }
+
+  if (!canExport) {
+    return (
+      <ReportPageShell
+        title={churchName}
+        highlightWord={t('reports.arrivals.arrivalsBySubChurch')}
+        highlightClassName="text-arrivals"
+      >
+        <Alert>
+          <AlertTriangle className="size-4" />
+          <AlertDescription>
+            {t('reports.arrivals.notPermittedScope')}
           </AlertDescription>
         </Alert>
       </ReportPageShell>

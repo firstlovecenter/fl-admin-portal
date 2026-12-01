@@ -16,6 +16,7 @@ import {
   buildArrivalsWorkbook,
 } from './utils/buildArrivalsWorkbook'
 import { fetchArrivalsExport } from './utils/useArrivalsExport'
+import useCanExportArrivals from './utils/useCanExportArrivals'
 
 type Format = 'xlsx' | 'csv-zip'
 
@@ -67,6 +68,7 @@ const DownloadArrivalsButton = ({
   const { arrivalDate } = useSelectedArrivalDate()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<Format | null>(null)
+  const canExport = useCanExportArrivals(level)
 
   const handleSelect = async (format: Format) => {
     if (!churchId) return
@@ -99,6 +101,9 @@ const DownloadArrivalsButton = ({
       setPending(null)
     }
   }
+
+  // SYN-294 — hidden for roles the API refuses (see useCanExportArrivals).
+  if (!canExport) return null
 
   return (
     <>

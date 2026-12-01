@@ -9,6 +9,7 @@ import useSelectedArrivalDate from 'hooks/useSelectedArrivalDate'
 
 import { isArrivalsDownloadLevel } from 'pages/arrivals/utils/buildArrivalsWorkbook'
 import useArrivalsExport from 'pages/arrivals/utils/useArrivalsExport'
+import useCanExportArrivals from 'pages/arrivals/utils/useCanExportArrivals'
 
 import ReportPageShell from '../_shared/ReportPageShell'
 import ArrivalsReportPreview from './ArrivalsReportPreview'
@@ -67,10 +68,13 @@ const ArrivalsReportPage = () => {
   const churchId = selectedScope?.churchId
 
   const downloadLevel = isArrivalsDownloadLevel(churchType) ? churchType : null
-  const downloadable = downloadLevel !== null && !!churchId
+  // SYN-294 — a scope picked through an arrivals-helper or teller role is a
+  // download level the API still refuses for that user; don't request it.
+  const canExport = useCanExportArrivals(downloadLevel)
+  const downloadable = canExport && !!churchId
 
   const { payload, loading, error } = useArrivalsExport(
-    downloadLevel,
+    canExport ? downloadLevel : null,
     churchId,
     arrivalDate
   )
@@ -104,7 +108,13 @@ const ArrivalsReportPage = () => {
         <DateSection />
 
         {!downloadable && (
-          <EmptyState message={t('reports.arrivals.unavailableScope')} />
+          <EmptyState
+            message={
+              downloadLevel && !canExport
+                ? t('reports.arrivals.notPermittedScope')
+                : t('reports.arrivals.unavailableScope')
+            }
+          />
         )}
 
         {downloadable && loading && <PreviewSkeleton />}

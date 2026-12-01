@@ -2459,6 +2459,7 @@
       "selectScope": "Sélectionnez une église pour prévisualiser le rapport d’arrivées.",
       "subtitle": "Prévisualisez l'instantané d’arrivées pour n’importe quel dimanche — détail par Bacenta, détail par véhicule, et un résumé par sous-église au Conseil et au-dessus — puis téléchargez le classeur complet.",
       "unavailableScope": "Le téléchargement des arrivées est disponible aux niveaux Gouvernorat, Conseil, Filière et Campus. Changez l’église en focus pour l’activer.",
+      "notPermittedScope": "Votre rôle pour cette église n’inclut pas le téléchargement des arrivées. Changez l’église en focus pour une où vous êtes responsable, administrateur ou administrateur des arrivées.",
       "noDataForDate": "Aucune donnée d’arrivées enregistrée pour {{church}} le {{date}}. Choisissez un autre dimanche pour prévisualiser cette semaine.",
       "previewDescription": "Détail Bacenta, détail par véhicule, et un résumé par sous-église au Conseil et au-dessus.",
       "vehicleDetailFootnote_one": "Le détail des véhicules ({{count}} ligne) est inclus comme feuille séparée dans le téléchargement.",
