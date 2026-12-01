@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { ArrowRight, ChevronDown, Loader2 } from 'lucide-react'
 import { ChurchContext } from 'contexts/ChurchContext'
 import { MemberContext } from 'contexts/MemberContext'
 import useSetUserChurch from 'hooks/useSetUserChurch'
@@ -19,7 +19,13 @@ import {
 } from 'components/ui/command'
 import { Avatar, AvatarFallback, AvatarImage } from 'components/ui/avatar'
 import { Button } from 'components/ui/button'
+import { cn } from 'components/lib/utils'
 import SearchBadgeIcon from 'components/card/SearchBadgeIcon'
+import {
+  filterHelpActions,
+  getVisibleHelpActions,
+  type HelpAction,
+} from './help/help-registry'
 
 const SEARCH_DEBOUNCE_MS = 300
 const SEARCH_LIMIT_COMPACT = 5
@@ -72,7 +78,7 @@ type SearchPaletteProps = {
 }
 
 const SearchPalette = ({ open, onOpenChange }: SearchPaletteProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { clickCard } = useContext(ChurchContext)
   const { currentUser } = useContext(MemberContext)
@@ -164,18 +170,40 @@ const SearchPalette = ({ open, onOpenChange }: SearchPaletteProps) => {
     ]
   }, [member, t])
 
+  const visibleActions = useMemo(
+    () => getVisibleHelpActions(currentUser?.roles),
+    [currentUser?.roles]
+  )
+
+  const trimmedInput = input.trim()
+
+  const matchedActions = useMemo(() => {
+    if (!trimmedInput) {
+      return visibleActions.filter((action) => !action.isSubPage).slice(0, 6)
+    }
+    return filterHelpActions(visibleActions, trimmedInput, t, i18n)
+  }, [visibleActions, trimmedInput, t, i18n])
+
   const totalResults =
     memberResults.length +
-    churchGroups.reduce((sum, g) => sum + g.items.length, 0)
+    churchGroups.reduce((sum, g) => sum + g.items.length, 0) +
+    (trimmedInput ? matchedActions.length : 0)
   const showEmpty = !!debounced && !loading && totalResults === 0
   // The palette caps each section at `limit`; if any section is exactly full
   // the user might be missing results below the fold.
   const mayHaveMore =
     !expanded &&
     !loading &&
-    totalResults > 0 &&
+    memberResults.length +
+      churchGroups.reduce((sum, g) => sum + g.items.length, 0) >
+      0 &&
     (memberResults.length === limit ||
       churchGroups.some((g) => g.items.length === limit))
+
+  const handleSelectAction = (action: HelpAction) => {
+    onOpenChange(false)
+    navigate(action.to)
+  }
 
   const handleSelectMember = (result: MemberResult) => {
     clickCard({ ...result, __typename: 'Member' })
@@ -207,10 +235,45 @@ const SearchPalette = ({ open, onOpenChange }: SearchPaletteProps) => {
         onValueChange={setInput}
       />
       <CommandList className="max-h-[60vh]">
-        {!debounced && (
-          <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+        {!debounced && !trimmedInput && (
+          <div className="px-4 py-4 text-center text-xs text-muted-foreground">
             {t('shell.search.startTyping')}
           </div>
+        )}
+        {matchedActions.length > 0 && (
+          <CommandGroup
+            heading={
+              trimmedInput
+                ? t('shell.search.pagesAndTasks')
+                : t('shell.search.quickActions')
+            }
+          >
+            {matchedActions.map((action) => {
+              const Icon = action.icon
+              const title = t(action.titleKey)
+              return (
+                <CommandItem
+                  key={`action-${action.id}`}
+                  value={`action-${action.id}-${title}`}
+                  onSelect={() => handleSelectAction(action)}
+                  className="gap-3"
+                >
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                    <Icon className={cn('size-4', action.accentClass)} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {title}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {t(action.descriptionKey)}
+                    </p>
+                  </div>
+                  <ArrowRight className="size-4 shrink-0 text-muted-foreground/60" />
+                </CommandItem>
+              )
+            })}
+          </CommandGroup>
         )}
         {loading && (
           <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">

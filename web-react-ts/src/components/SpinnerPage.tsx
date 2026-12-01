@@ -1,12 +1,7 @@
-import React from 'react'
-import { PacmanLoader } from 'react-spinners'
+import LoadingScreen from 'components/base-component/LoadingScreen'
 
 const SpinnerPage = () => {
-  return (
-    <div className="flex min-h-full flex-1 items-center justify-center px-4 py-10">
-      <PacmanLoader color="hsl(var(--muted-foreground))" />
-    </div>
-  )
+  return <LoadingScreen />
 }
 
 export default SpinnerPage
