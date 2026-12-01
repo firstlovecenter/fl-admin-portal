@@ -205,7 +205,7 @@ const ArrivalsSubChurchesReportPage = () => {
 
   const downloadLevel = isArrivalsDownloadLevel(churchType) ? churchType : null
   // SYN-294 — see ArrivalsReportPage: skip the request the API would refuse.
-  const canExport = useCanExportArrivals(downloadLevel)
+  const canExport = useCanExportArrivals(downloadLevel, churchId)
   const { payload, loading, error } = useArrivalsExport(
     pickerScope && canExport ? downloadLevel : null,
     churchId,

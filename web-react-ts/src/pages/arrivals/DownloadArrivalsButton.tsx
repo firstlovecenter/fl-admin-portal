@@ -68,7 +68,7 @@ const DownloadArrivalsButton = ({
   const { arrivalDate } = useSelectedArrivalDate()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<Format | null>(null)
-  const canExport = useCanExportArrivals(level)
+  const canExport = useCanExportArrivals(level, churchId)
 
   const handleSelect = async (format: Format) => {
     if (!churchId) return

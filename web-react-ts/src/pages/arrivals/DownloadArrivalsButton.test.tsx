@@ -24,7 +24,8 @@ describe('DownloadArrivalsButton (SYN-294)', () => {
       <DownloadArrivalsButton level="Stream" churchId="stream-1" />
     )
     expect(container).toBeEmptyDOMElement()
-    expect(mockedCanExport).toHaveBeenCalledWith('Stream')
+    // SYN-294 — gated per church: the level AND this button's church.
+    expect(mockedCanExport).toHaveBeenCalledWith('Stream', 'stream-1')
   })
 
   it('renders the download button when the user can export', () => {
@@ -35,6 +36,6 @@ describe('DownloadArrivalsButton (SYN-294)', () => {
         name: i18n.t('arrivals.download.listAriaLabel'),
       })
     ).toBeEnabled()
-    expect(mockedCanExport).toHaveBeenCalledWith('Council')
+    expect(mockedCanExport).toHaveBeenCalledWith('Council', 'council-1')
   })
 })

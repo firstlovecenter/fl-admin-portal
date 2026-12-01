@@ -3,8 +3,8 @@
  *
  * The real arrivals handler runs (only `verifyJwt` is stubbed), so the
  * FORBIDDEN case is the exact refusal error intake picked up: an arrivals
- * helper role asking for a Stream export that `permitLeaderAdminArrivals`
- * does not admit. A refusal maps to 403 + WARN; a server failure stays 500 +
+ * helper role asking for a Stream export that `permitArrivalsExport` does
+ * not admit. A refusal maps to 403 + WARN; a server failure stays 500 +
  * ERROR so real faults still reach error intake.
  */
 import type { Driver } from 'neo4j-driver'

@@ -68,9 +68,9 @@ const ArrivalsReportPage = () => {
   const churchId = selectedScope?.churchId
 
   const downloadLevel = isArrivalsDownloadLevel(churchType) ? churchType : null
-  // SYN-294 — a scope picked through an arrivals-helper or teller role is a
-  // download level the API still refuses for that user; don't request it.
-  const canExport = useCanExportArrivals(downloadLevel)
+  // SYN-294 — a scope picked through a counter or teller role is a download
+  // level the API still refuses for that user at that church; don't request it.
+  const canExport = useCanExportArrivals(downloadLevel, churchId)
   const downloadable = canExport && !!churchId
 
   const { payload, loading, error } = useArrivalsExport(

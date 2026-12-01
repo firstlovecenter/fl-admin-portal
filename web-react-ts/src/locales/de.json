@@ -2459,7 +2459,7 @@
       "selectScope": "Wählen Sie eine Kirche, um den Ankunftsbericht voranzusehen.",
       "subtitle": "Vorschau der Ankunftsübersicht für jeden Sonntag — Detail pro Bacenta, Detail pro Fahrzeug und eine Zusammenfassung nach Untergemeinde ab Council — dann das vollständige Arbeitsbuch herunterladen.",
       "unavailableScope": "Der Ankunfts-Download ist auf Governorship-, Council-, Zweig- und Campus-Ebene verfügbar. Wechseln Sie die fokussierte Kirche, um ihn zu aktivieren.",
-      "notPermittedScope": "Ihre Rolle für diese Kirche umfasst den Ankunfts-Download nicht. Wechseln Sie die fokussierte Kirche zu einer, in der Sie Leiter, Admin oder Ankunfts-Admin sind.",
+      "notPermittedScope": "Ihre Rolle für diese Kirche umfasst den Ankunfts-Download nicht. Wechseln Sie die fokussierte Kirche zu einer, in der Sie Leiter, Admin, Ankunfts-Admin oder Ankunftszahler sind.",
       "noDataForDate": "Keine Ankunftsdaten für {{church}} am {{date}} erfasst. Wählen Sie einen anderen Sonntag für diese Woche.",
       "previewDescription": "Bacenta-Detail, Fahrzeugdetail und eine Untergemeinde-Zusammenfassung ab Council.",
       "vehicleDetailFootnote_one": "Fahrzeugdetail ({{count}} Zeile) ist als separates Blatt im Download enthalten.",

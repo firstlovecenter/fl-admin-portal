@@ -57,7 +57,8 @@ describe('Arrivals report pages (SYN-294)', () => {
       mockedCanExport.mockReturnValue(false)
       renderPage(<ArrivalsReportPage />)
 
-      expect(mockedCanExport).toHaveBeenCalledWith('Stream')
+      // SYN-294 — gated per church: the scope's level AND its church.
+      expect(mockedCanExport).toHaveBeenCalledWith('Stream', 'stream-1')
       expect(mockedExport).toHaveBeenCalledWith(null, 'stream-1', '2026-11-29')
       expect(
         screen.getByText(i18n.t('reports.arrivals.notPermittedScope'))
@@ -69,7 +70,7 @@ describe('Arrivals report pages (SYN-294)', () => {
       mockedCanExport.mockReturnValue(false)
       renderPage(<ArrivalsReportPage />)
 
-      expect(mockedCanExport).toHaveBeenCalledWith(null)
+      expect(mockedCanExport).toHaveBeenCalledWith(null, 'stream-1')
       expect(mockedExport).toHaveBeenCalledWith(null, 'stream-1', '2026-11-29')
       expect(
         screen.getByText(i18n.t('reports.arrivals.unavailableScope'))
@@ -99,6 +100,8 @@ describe('Arrivals report pages (SYN-294)', () => {
       mockedCanExport.mockReturnValue(false)
       renderPage(<ArrivalsSubChurchesReportPage />)
 
+      // SYN-294 — gated per church: the scope's level AND its church.
+      expect(mockedCanExport).toHaveBeenCalledWith('Stream', 'stream-1')
       expect(mockedExport).toHaveBeenCalled()
       for (const call of mockedExport.mock.calls) {
         expect(call[0]).toBeNull()
