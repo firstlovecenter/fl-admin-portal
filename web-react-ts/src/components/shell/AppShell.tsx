@@ -146,6 +146,8 @@ export const AppShell = ({
         {showFloatingHelp && (
           <button
             type="button"
+            data-tour="shell-help-trigger"
+            data-tour-floating-help="true"
             onClick={openHelp}
             className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-4 z-30 flex size-11 items-center justify-center rounded-full border border-border/80 bg-card/90 text-brand shadow-lg ring-1 ring-black/5 backdrop-blur-md transition-all hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:ring-white/10 md:hidden"
             aria-label={t('nav.openHelp')}
@@ -186,6 +188,7 @@ export const AppShell = ({
         userImageUrl={userImageUrl}
         onOpenSearch={openSearch}
         onOpenHelp={openHelp}
+        tourActive={tourOpen}
       />
 
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
@@ -197,7 +200,11 @@ export const AppShell = ({
         onOpenSearch={openSearch}
       />
 
-      <GuidedTour open={tourOpen} onOpenChange={setTourOpen} />
+      <GuidedTour
+        open={tourOpen}
+        onOpenChange={setTourOpen}
+        onMobileNavOpenChange={setMobileOpen}
+      />
     </div>
   )
 }

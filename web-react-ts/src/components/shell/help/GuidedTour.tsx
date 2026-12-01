@@ -11,6 +11,7 @@ import { getTourStepsForUser, markTourCompleted } from './help-registry'
 interface GuidedTourProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onMobileNavOpenChange?: (open: boolean) => void
 }
 
 interface SpotlightRect {
@@ -24,19 +25,53 @@ const SPOTLIGHT_PADDING = 6
 const CARD_WIDTH = 340
 const CARD_ESTIMATED_HEIGHT = 220
 const VIEWPORT_MARGIN = 16
+const MOBILE_BREAKPOINT_PX = 768
 
-const getVisibleTargetRect = (target?: string): SpotlightRect | null => {
-  if (!target || typeof document === 'undefined') return null
-  const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`)
-  if (!el) return null
+const MOBILE_DRAWER_TARGETS = new Set([
+  'shell-search',
+  'shell-primary-nav',
+  'shell-scope-picker',
+])
+
+const isMobileViewport = () =>
+  typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX
+
+const isElementVisibleInViewport = (el: HTMLElement): DOMRect | null => {
   const rect = el.getBoundingClientRect()
   if (rect.width <= 0 || rect.height <= 0) return null
-  return {
-    top: Math.max(0, rect.top - SPOTLIGHT_PADDING),
-    left: Math.max(0, rect.left - SPOTLIGHT_PADDING),
-    width: rect.width + SPOTLIGHT_PADDING * 2,
-    height: rect.height + SPOTLIGHT_PADDING * 2,
+  if (typeof window !== 'undefined') {
+    if (rect.right <= 0 || rect.left >= window.innerWidth) return null
   }
+  return rect
+}
+
+const findVisibleTarget = (
+  target?: string
+): { el: HTMLElement; rect: SpotlightRect } | null => {
+  if (!target || typeof document === 'undefined') return null
+  const nodes = document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)
+  for (const el of Array.from(nodes)) {
+    const rect = isElementVisibleInViewport(el)
+    if (!rect) continue
+    return {
+      el,
+      rect: {
+        top: Math.max(0, rect.top - SPOTLIGHT_PADDING),
+        left: Math.max(0, rect.left - SPOTLIGHT_PADDING),
+        width: rect.width + SPOTLIGHT_PADDING * 2,
+        height: rect.height + SPOTLIGHT_PADDING * 2,
+      },
+    }
+  }
+  return null
+}
+
+const hasVisibleFloatingHelpButton = (): boolean => {
+  if (typeof document === 'undefined') return false
+  const el = document.querySelector<HTMLElement>(
+    '[data-tour-floating-help="true"]'
+  )
+  return Boolean(el && isElementVisibleInViewport(el))
 }
 
 const computeCardPosition = (rect: SpotlightRect | null) => {
@@ -47,7 +82,8 @@ const computeCardPosition = (rect: SpotlightRect | null) => {
   const cardWidth = Math.min(CARD_WIDTH, vw - VIEWPORT_MARGIN * 2)
 
   // Prefer placing the card to the right of sidebar elements when space allows
-  const fitsRight = rect.left + rect.width + 16 + cardWidth <= vw - VIEWPORT_MARGIN
+  const fitsRight =
+    rect.left + rect.width + 16 + cardWidth <= vw - VIEWPORT_MARGIN
   if (fitsRight) {
     const top = Math.min(
       Math.max(rect.top, VIEWPORT_MARGIN),
@@ -65,15 +101,28 @@ const computeCardPosition = (rect: SpotlightRect | null) => {
     Math.max(rect.left, VIEWPORT_MARGIN),
     vw - cardWidth - VIEWPORT_MARGIN
   )
-  const fitsBelow = rect.top + rect.height + 16 + CARD_ESTIMATED_HEIGHT <= vh - VIEWPORT_MARGIN
-  const top = fitsBelow
-    ? rect.top + rect.height + 16
-    : Math.max(VIEWPORT_MARGIN, rect.top - CARD_ESTIMATED_HEIGHT - 16)
+  const fitsBelow =
+    rect.top + rect.height + 16 + CARD_ESTIMATED_HEIGHT <= vh - VIEWPORT_MARGIN
+  const fitsAbove = rect.top - 16 - CARD_ESTIMATED_HEIGHT >= VIEWPORT_MARGIN
+
+  let top: number
+  if (fitsBelow) {
+    top = rect.top + rect.height + 16
+  } else if (fitsAbove) {
+    top = rect.top - CARD_ESTIMATED_HEIGHT - 16
+  } else {
+    // Tall target (e.g. primary nav group on short mobile screen): anchor to bottom
+    top = Math.max(VIEWPORT_MARGIN, vh - CARD_ESTIMATED_HEIGHT - VIEWPORT_MARGIN)
+  }
 
   return { top, left, width: cardWidth }
 }
 
-export const GuidedTour = ({ open, onOpenChange }: GuidedTourProps) => {
+export const GuidedTour = ({
+  open,
+  onOpenChange,
+  onMobileNavOpenChange,
+}: GuidedTourProps) => {
   const { t } = useTranslation()
   const memberContext = useContext(MemberContext)
   const currentUser = memberContext?.currentUser
@@ -92,8 +141,9 @@ export const GuidedTour = ({ open, onOpenChange }: GuidedTourProps) => {
 
   const finishTour = useCallback(() => {
     markTourCompleted(currentUser?.id)
+    onMobileNavOpenChange?.(false)
     onOpenChange(false)
-  }, [currentUser?.id, onOpenChange])
+  }, [currentUser?.id, onMobileNavOpenChange, onOpenChange])
 
   // Reset to first step whenever tour opens
   useEffect(() => {
@@ -102,23 +152,78 @@ export const GuidedTour = ({ open, onOpenChange }: GuidedTourProps) => {
     }
   }, [open])
 
-  // Track spotlight target geometry
+  // On mobile viewports, automatically open/close the MobileNav drawer so the
+  // tour can highlight the real Search, Nav, Scope Picker, and Help items.
+  useEffect(() => {
+    if (!onMobileNavOpenChange) return
+    if (!open || !currentStep) {
+      return
+    }
+    if (!isMobileViewport()) return
+
+    const target = currentStep.target
+    if (!target) {
+      onMobileNavOpenChange(false)
+      return
+    }
+
+    if (MOBILE_DRAWER_TARGETS.has(target)) {
+      onMobileNavOpenChange(true)
+      return
+    }
+
+    if (target === 'shell-help-trigger') {
+      // Spotlight the floating mobile '?' button when present; otherwise open
+      // the drawer to highlight the Help & Guide item inside MobileNav.
+      onMobileNavOpenChange(!hasVisibleFloatingHelpButton())
+      return
+    }
+
+    onMobileNavOpenChange(false)
+  }, [open, currentStep, onMobileNavOpenChange])
+
+  // Track spotlight target geometry (including across MobileNav slide-in animations)
   useEffect(() => {
     if (!open || !currentStep) {
       setTargetRect(null)
       return
     }
 
-    const update = () => {
-      setTargetRect(getVisibleTargetRect(currentStep.target))
+    let scrolledTarget: HTMLElement | null = null
+
+    const update = (allowScroll = false) => {
+      const found = findVisibleTarget(currentStep.target)
+      if (!found) {
+        setTargetRect(null)
+        return
+      }
+      if (
+        allowScroll &&
+        scrolledTarget !== found.el &&
+        typeof found.el.scrollIntoView === 'function'
+      ) {
+        scrolledTarget = found.el
+        found.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }
+      setTargetRect(found.rect)
     }
 
-    update()
-    window.addEventListener('resize', update)
-    window.addEventListener('scroll', update, true)
+    update(true)
+
+    const rafId = window.requestAnimationFrame(() => update(true))
+    const settleTimers = [80, 220, 400, 560].map((delay) =>
+      window.setTimeout(() => update(delay === 220), delay)
+    )
+
+    const onViewportChange = () => update(false)
+    window.addEventListener('resize', onViewportChange)
+    window.addEventListener('scroll', onViewportChange, true)
+
     return () => {
-      window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
+      window.cancelAnimationFrame(rafId)
+      settleTimers.forEach((id) => window.clearTimeout(id))
+      window.removeEventListener('resize', onViewportChange)
+      window.removeEventListener('scroll', onViewportChange, true)
     }
   }, [open, currentStep])
 
@@ -146,7 +251,7 @@ export const GuidedTour = ({ open, onOpenChange }: GuidedTourProps) => {
   return createPortal(
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-50"
+        className="pointer-events-auto fixed inset-0 z-[60]"
         role="dialog"
         aria-modal="true"
         aria-label={t('shell.tour.dialogLabel')}
