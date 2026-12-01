@@ -92,6 +92,8 @@ interface MobileNavProps {
   userImageUrl?: string
   onOpenSearch?: () => void
   onOpenHelp?: () => void
+  /** When true, the guided tour is driving the drawer — disable Radix modal focus/pointer lock so tour controls stay clickable. */
+  tourActive?: boolean
 }
 
 export const MobileNav = ({
@@ -101,6 +103,7 @@ export const MobileNav = ({
   userImageUrl,
   onOpenSearch,
   onOpenHelp,
+  tourActive = false,
 }: MobileNavProps) => {
   const { t } = useTranslation()
   const { logout } = useAuthContext()
@@ -131,10 +134,18 @@ export const MobileNav = ({
   const visibleSecondary = secondaryNav.filter(visibilityFor)
 
   return (
-    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+    <Sheet
+      open={open}
+      modal={!tourActive}
+      onOpenChange={(v) => {
+        if (!v && !tourActive) onClose()
+      }}
+    >
       <SheetContent
         side="left"
         showCloseButton={false}
+        onInteractOutside={tourActive ? (e) => e.preventDefault() : undefined}
+        onEscapeKeyDown={tourActive ? (e) => e.preventDefault() : undefined}
         className="flex w-72 flex-col border-r border-sidebar-border bg-sidebar p-0"
       >
         <SheetHeader className="flex h-14 flex-row items-center gap-3 border-b border-sidebar-border px-4 space-y-0">
@@ -161,6 +172,7 @@ export const MobileNav = ({
           {onOpenSearch && (
             <motion.button
               type="button"
+              data-tour="shell-search"
               variants={itemVariants}
               onClick={() => {
                 onClose()
@@ -174,14 +186,16 @@ export const MobileNav = ({
             </motion.button>
           )}
 
-          {visiblePrimary.map((item) => (
-            <MobileNavItem key={item.to} item={item} onClose={onClose} />
-          ))}
+          <div data-tour="shell-primary-nav" className="flex flex-col gap-px">
+            {visiblePrimary.map((item) => (
+              <MobileNavItem key={item.to} item={item} onClose={onClose} />
+            ))}
+          </div>
           <motion.div
             variants={itemVariants}
             className="my-1.5 h-px bg-sidebar-border"
           />
-          <motion.div variants={itemVariants}>
+          <motion.div variants={itemVariants} data-tour="shell-scope-picker">
             <ChurchRoleScopePicker />
           </motion.div>
           <motion.div variants={itemVariants}>
@@ -194,6 +208,7 @@ export const MobileNav = ({
           {onOpenHelp && (
             <motion.button
               type="button"
+              data-tour="shell-help-trigger"
               variants={itemVariants}
               onClick={() => {
                 onClose()

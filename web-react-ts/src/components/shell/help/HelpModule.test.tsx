@@ -183,4 +183,77 @@ describe('GuidedTour', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(hasCompletedTour('tour-user')).toBe(true)
   })
+
+  it('opens MobileNav on mobile viewports for drawer targets and picks the visible target over hidden desktop duplicates', () => {
+    const originalWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 390,
+    })
+
+    const onOpenChange = vi.fn()
+    const onMobileNavOpenChange = vi.fn()
+
+    // Hidden desktop sidebar element appears FIRST in DOM (0x0 rect)
+    const hiddenDesktop = document.createElement('div')
+    hiddenDesktop.setAttribute('data-tour', 'shell-search')
+    hiddenDesktop.getBoundingClientRect = () =>
+      ({ top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0 } as DOMRect)
+
+    // Visible mobile drawer element appears SECOND in DOM
+    const visibleMobile = document.createElement('div')
+    visibleMobile.setAttribute('data-tour', 'shell-search')
+    visibleMobile.getBoundingClientRect = () =>
+      ({
+        top: 72,
+        left: 12,
+        width: 240,
+        height: 44,
+        right: 252,
+        bottom: 116,
+      } as DOMRect)
+
+    document.body.appendChild(hiddenDesktop)
+    document.body.appendChild(visibleMobile)
+
+    try {
+      render(
+        <MemberContext.Provider
+          value={{
+            currentUser: { id: 'mobile-user', roles: ['leaderBacenta'] },
+          } as never}
+        >
+          <GuidedTour
+            open
+            onOpenChange={onOpenChange}
+            onMobileNavOpenChange={onMobileNavOpenChange}
+          />
+        </MemberContext.Provider>
+      )
+
+      // Welcome step keeps mobile drawer closed
+      expect(onMobileNavOpenChange).toHaveBeenLastCalledWith(false)
+
+      // Step 2: Search -> opens mobile drawer and spotlights visible mobile element
+      fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+      expect(onMobileNavOpenChange).toHaveBeenLastCalledWith(true)
+
+      // Spotlight ring should be rendered (meaning it skipped hiddenDesktop and found visibleMobile)
+      const dialog = screen.getByRole('dialog')
+      expect(dialog.querySelector('.ring-primary')).not.toBeNull()
+
+      // Closing tour closes the mobile drawer too
+      fireEvent.click(screen.getByRole('button', { name: /^Skip$/i }))
+      expect(onMobileNavOpenChange).toHaveBeenLastCalledWith(false)
+    } finally {
+      hiddenDesktop.remove()
+      visibleMobile.remove()
+      Object.defineProperty(window, 'innerWidth', {
+        writable: true,
+        configurable: true,
+        value: originalWidth,
+      })
+    }
+  })
 })
