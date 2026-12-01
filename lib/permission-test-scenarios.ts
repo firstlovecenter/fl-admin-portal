@@ -200,6 +200,19 @@ export const SHEPHERDING_CONTROL_ROLES: string[] = [
 ]
 
 // ---------------------------------------------------------------------------
+// permitArrivalsExport — SYN-294. permitLeaderAdminArrivals(level) plus the
+// Council Arrivals Payer at the levels listed here and nowhere else. The
+// Stream Arrivals Counter and the teller are refused at every level.
+// ---------------------------------------------------------------------------
+
+export const ARRIVALS_EXPORT_PAYER_LEVELS: ChurchLevel[] = ['Council']
+
+export const ARRIVALS_EXPORT_REFUSED_ROLES = [
+  'arrivalsCounterStream',
+  'tellerStream',
+] as const
+
+// ---------------------------------------------------------------------------
 // permitConfirmOffering — SYN-266. Stream tellers + Stream-and-higher admins,
 // in the order permitTellerStream() then permitAdmin('Stream') produce them.
 // No `fishers`: every role here must come from a servant edge so assertCan /

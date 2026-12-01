@@ -2459,6 +2459,7 @@
       "selectScope": "Seleccione una iglesia para previsualizar el informe de llegadas.",
       "subtitle": "Previsualice la instantánea de llegadas de cualquier domingo — detalle por Bacenta, detalle por vehículo y un resumen por subiglesia en Consejo y superiores — luego descargue el libro completo.",
       "unavailableScope": "La descarga de llegadas está disponible en Gobernatura, Consejo, Vía y Campus. Cambie la iglesia en foco para habilitarla.",
+      "notPermittedScope": "Su función en esta iglesia no incluye la descarga de llegadas. Cambie la iglesia en foco a una donde sea líder, administrador, administrador de llegadas o pagador de llegadas.",
       "noDataForDate": "No hay datos de llegadas registrados para {{church}} el {{date}}. Elija otro domingo para previsualizar esa semana.",
       "previewDescription": "Detalle de Bacenta, detalle por vehículo y un resumen por subiglesia en Consejo y superiores.",
       "vehicleDetailFootnote_one": "El detalle de vehículos ({{count}} fila) se incluye como una hoja separada en la descarga.",

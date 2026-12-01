@@ -2459,6 +2459,7 @@
       "selectScope": "Selecione uma igreja para pré-visualizar o relatório de chegadas.",
       "subtitle": "Pré-visualize o instantâneo de chegadas de qualquer domingo — detalhe por Bacenta, detalhe por veículo e um resumo por subigreja no Conselho e acima — depois baixe a planilha completa.",
       "unavailableScope": "O download de chegadas está disponível em Governadoria, Conselho, Via e Campus. Mude a igreja em foco para habilitá-lo.",
+      "notPermittedScope": "A sua função nesta igreja não inclui o download de chegadas. Mude a igreja em foco para uma onde seja líder, administrador, administrador de chegadas ou pagador de chegadas.",
       "noDataForDate": "Nenhum dado de chegadas registrado para {{church}} em {{date}}. Escolha outro domingo para pré-visualizar essa semana.",
       "previewDescription": "Detalhe de Bacenta, detalhe por veículo e um resumo por subigreja no Conselho e acima.",
       "vehicleDetailFootnote_one": "O detalhe de veículos ({{count}} linha) é incluído como uma folha separada no download.",

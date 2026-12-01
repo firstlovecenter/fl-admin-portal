@@ -102,6 +102,23 @@ const mapDownloadError = (
   return errorResponse(500, fallbackMessage, cors)
 }
 
+// SYN-294 — the download routes bypass Apollo, so the SYN-253 rule (refusals
+// log at WARN, failures at ERROR) is applied here from the mapped status. A
+// 4xx is a refusal the caller can act on (missing role, out-of-scope church,
+// bad date); logging it at ERROR filed a ticket per refused export.
+const logDownloadFailure = (
+  label: string,
+  error: unknown,
+  response: LambdaResponse
+): LambdaResponse => {
+  const level = response.statusCode < 500 ? 'warn' : 'error'
+  console[level](
+    `[downloads] ${label} export failed:`,
+    (error as Error)?.message ?? 'unknown error'
+  )
+  return response
+}
+
 const extractRouteParams = (
   event: LambdaEvent,
   re: RegExp
@@ -188,12 +205,12 @@ const handleMembershipLambda = async (
       body,
     }
   } catch (error) {
-    console.error(
-      '[downloads] Membership export failed:',
-      (error as Error)?.message ?? 'unknown error'
-    )
     output.destroy()
-    return mapDownloadError(error, corsHeaders)
+    return logDownloadFailure(
+      'Membership',
+      error,
+      mapDownloadError(error, corsHeaders)
+    )
   }
 }
 
@@ -249,11 +266,11 @@ const handleDefaultersLambda = async (
       body: JSON.stringify(payload),
     }
   } catch (error) {
-    console.error(
-      '[downloads] Defaulters export failed:',
-      (error as Error)?.message ?? 'unknown error'
+    return logDownloadFailure(
+      'Defaulters',
+      error,
+      mapDownloadError(error, corsHeaders)
     )
-    return mapDownloadError(error, corsHeaders)
   }
 }
 
@@ -298,11 +315,11 @@ const handleArrivalsLambda = async (
       body: JSON.stringify(payload),
     }
   } catch (error) {
-    console.error(
-      '[downloads] Arrivals export failed:',
-      (error as Error)?.message ?? 'unknown error'
+    return logDownloadFailure(
+      'Arrivals',
+      error,
+      mapDownloadError(error, corsHeaders)
     )
-    return mapDownloadError(error, corsHeaders)
   }
 }
 

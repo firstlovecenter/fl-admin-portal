@@ -2,9 +2,9 @@
 import { Driver, Record as Neo4jRecord } from 'neo4j-driver'
 
 import { Role } from '../utils/types'
-import { permitLeaderAdminArrivals } from '../permissions'
+import { permitArrivalsExport } from '../permissions'
 import { isAuth } from '../utils/utils'
-import { assertChurchScope } from '../utils/scope-utils'
+import { assertArrivalsExportScope } from '../utils/scope-utils'
 import {
   ARRIVALS_DETAIL_BY_LEVEL,
   ARRIVALS_NAME_QUERY_BY_LEVEL,
@@ -98,10 +98,12 @@ export async function handleArrivalsDownload(
     params
 
   // PII + finance gate: leader phone numbers, vehicle top-ups, masked momo
-  // numbers, transaction status. Arrivals admins run these payments, so they
-  // are admitted alongside leaders/admins; `assertChurchScope` below still
-  // confines every caller to their own church subtree.
-  isAuth(permitLeaderAdminArrivals(level), roles)
+  // numbers, transaction status. Arrivals admins and — at Council — the
+  // Arrivals Payer run these payments, so they are admitted alongside
+  // leaders/admins; counters are not (SYN-294, see `permitArrivalsExport`).
+  // `assertArrivalsExportScope` below still confines every caller to their
+  // own church subtree.
+  isAuth(permitArrivalsExport(level), roles)
 
   if (!churchId) throw new DownloadError(400, 'Missing churchId')
   if (!arrivalDate) throw new DownloadError(400, 'Missing arrivalDate')
@@ -112,8 +114,10 @@ export async function handleArrivalsDownload(
   // Close the IDOR: `isAuth` only checks role membership (e.g. a Council
   // leader has `leaderCouncil`), not whether the user actually leads /
   // admins THIS specific church. Without the scope check, Council A's
-  // leader could fetch Council B's full vehicle list by URL.
-  await assertChurchScope(
+  // leader could fetch Council B's full vehicle list by URL. SYN-294: the
+  // export's own scope check, not the any-edge `assertChurchScope` — see
+  // ASSERT_ARRIVALS_EXPORT_CYPHER in scope-utils.ts for why.
+  await assertArrivalsExportScope(
     {
       executionContext: { session: () => driver.session() },
       jwt: { userId },

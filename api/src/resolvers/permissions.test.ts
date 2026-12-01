@@ -19,6 +19,7 @@
  *  11. permitShepherdingControl  — fixed list, level-independent
  *  12. permitSelfService / hasSelfServiceRole — SYN-230
  *  13. permitConfirmOffering     — SYN-266; every role binds to a servant edge
+ *  14. permitArrivalsExport      — SYN-294; payer at Council, never the counter
  */
 import {
   permitLeader,
@@ -32,6 +33,7 @@ import {
   permitTellerStream,
   permitLeaderAdminArrivals,
   permitAdminArrivals,
+  permitArrivalsExport,
   permitShepherdingControl,
   permitSelfService,
   hasSelfServiceRole,
@@ -50,6 +52,8 @@ import {
   SENSITIVE_ROLES,
   SHEPHERDING_CONTROL_ROLES,
   CONFIRM_OFFERING_ROLES,
+  ARRIVALS_EXPORT_PAYER_LEVELS,
+  ARRIVALS_EXPORT_REFUSED_ROLES,
 } from '../../../lib/permission-test-scenarios'
 
 // ---------------------------------------------------------------------------
@@ -573,5 +577,74 @@ describe('permitConfirmOffering (api)', () => {
     expect(canDoAt(trees, permitConfirmOffering(), 'stream-a')).toBe(true)
     // Leading Bacenta B grants no confirming role there.
     expect(canDoAt(trees, permitConfirmOffering(), 'bacenta-b')).toBe(false)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 14. permitArrivalsExport — SYN-294
+// ---------------------------------------------------------------------------
+describe('permitArrivalsExport (api)', () => {
+  it.each(ALL_CHURCH_LEVELS)(
+    'is permitLeaderAdminArrivals plus the payer only where payers export, at %s',
+    (level) => {
+      const payer = ARRIVALS_EXPORT_PAYER_LEVELS.includes(level)
+        ? permitArrivalsPayer()
+        : []
+      expect(permitArrivalsExport(level as ChurchLevel)).toEqual([
+        ...permitLeaderAdminArrivals(level as ChurchLevel),
+        ...payer,
+      ])
+    }
+  )
+
+  it('admits the Council Arrivals Payer at Council, not at the Stream above it', () => {
+    expect(permitArrivalsExport('Council')).toContain('arrivalsPayerCouncil')
+    for (const level of ['Stream', 'Campus', 'Governorship'] as const) {
+      expect(permitArrivalsExport(level)).not.toContain('arrivalsPayerCouncil')
+    }
+  })
+
+  it.each(ALL_CHURCH_LEVELS)(
+    'never admits the Stream Arrivals Counter or the teller, at %s',
+    (level) => {
+      for (const role of ARRIVALS_EXPORT_REFUSED_ROLES) {
+        expect(permitArrivalsExport(level as ChurchLevel)).not.toContain(role)
+      }
+    }
+  )
+
+  // Per church, the payer exports their own Council only: the FE binds this
+  // helper with canDoAt (useCanExportArrivals), the API with
+  // assertArrivalsExportScope. A counter edge on the Stream unlocks nothing.
+  it('with canDoAt, a payer who also counts exports their own Council only', () => {
+    const trees: ServantTree[] = [
+      {
+        type: 'IS_ARRIVALS_PAYER_FOR',
+        level: 'Council',
+        churchId: 'council-a',
+        churchName: 'Council A',
+        reach: ['council-a', 'gov-a'],
+      },
+      {
+        type: 'COUNTS_ARRIVALS_FOR',
+        level: 'Stream',
+        churchId: 'stream-s',
+        churchName: 'Stream S',
+        reach: ['stream-s', 'council-a', 'council-b', 'gov-a'],
+      },
+    ]
+
+    expect(canDoAt(trees, permitArrivalsExport('Council'), 'council-a')).toBe(
+      true
+    )
+    expect(canDoAt(trees, permitArrivalsExport('Council'), 'council-b')).toBe(
+      false
+    )
+    expect(canDoAt(trees, permitArrivalsExport('Stream'), 'stream-s')).toBe(
+      false
+    )
+    expect(
+      canDoAt(trees, permitArrivalsExport('Governorship'), 'gov-a')
+    ).toBe(false)
   })
 })

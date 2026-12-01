@@ -2459,6 +2459,7 @@
       "selectScope": "Select a church scope to preview the arrivals report.",
       "subtitle": "Preview the arrivals snapshot for any Sunday — per-Bacenta detail, per-vehicle detail, and a summary by sub-church at Council and above — then download the full workbook.",
       "unavailableScope": "Arrivals download is available at Governorship, Council, Stream, and Campus scopes. Switch your church-in-focus to one of those levels to enable it.",
+      "notPermittedScope": "Your role for this church doesn't include the arrivals download. Switch your church-in-focus to a scope where you are a leader, admin, arrivals admin or arrivals payer.",
       "noDataForDate": "No arrivals data recorded for {{church}} on {{date}}. Pick a different Sunday to preview that week.",
       "previewDescription": "Bacenta detail, per-vehicle detail, and a sub-church summary at Council and above.",
       "vehicleDetailFootnote_one": "Vehicle detail ({{count}} row) is included as a separate sheet in the download.",

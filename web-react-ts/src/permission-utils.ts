@@ -237,6 +237,20 @@ export const permitAdminArrivals = (churchLevel: ChurchLevel): Role[] => {
   return [...permitAdmin(churchLevel), ...permitArrivals(churchLevel)]
 }
 
+// SYN-294 — who may download the arrivals export (leader phones, vehicle
+// top-ups, masked momo numbers) at `churchLevel`: leaders, admins, arrivals
+// admins and, at Council, the Arrivals Payer who pays those top-ups. Payers
+// are added at Council only — the payer edge sits on a Council, and the API's
+// arrivals-export scope check counts it on that Council alone, never on the
+// Stream above it. The Stream Arrivals Counter is left out on purpose:
+// counting needs no export, and its edge never satisfies that scope check.
+// Gates the Download button (useCanExportArrivals) and the API export alike.
+// MIRROR any change in api/src/resolvers/permissions.ts (ADR-001).
+export const permitArrivalsExport = (churchLevel: ChurchLevel): Role[] => [
+  ...permitLeaderAdminArrivals(churchLevel),
+  ...(churchLevel === 'Council' ? permitArrivalsPayer() : []),
+]
+
 // SYN-185 — exact role set permitted to edit a Bacenta's bussing (top-up)
 // details. Deliberately narrower than `permitAdminArrivals('Stream')`, which
 // also returns adminOversight/adminDenomination; those roles only ever saw a
