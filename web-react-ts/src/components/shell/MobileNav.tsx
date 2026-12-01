@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
-import { ChevronDown, LogOut, Moon, Search, Sun } from 'lucide-react'
+import { ChevronDown, HelpCircle, LogOut, Moon, Search, Sun } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -91,6 +91,9 @@ interface MobileNavProps {
   userName?: string
   userImageUrl?: string
   onOpenSearch?: () => void
+  onOpenHelp?: () => void
+  /** When true, the guided tour is driving the drawer — disable Radix modal focus/pointer lock so tour controls stay clickable. */
+  tourActive?: boolean
 }
 
 export const MobileNav = ({
@@ -99,6 +102,8 @@ export const MobileNav = ({
   userName,
   userImageUrl,
   onOpenSearch,
+  onOpenHelp,
+  tourActive = false,
 }: MobileNavProps) => {
   const { t } = useTranslation()
   const { logout } = useAuthContext()
@@ -129,10 +134,18 @@ export const MobileNav = ({
   const visibleSecondary = secondaryNav.filter(visibilityFor)
 
   return (
-    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+    <Sheet
+      open={open}
+      modal={!tourActive}
+      onOpenChange={(v) => {
+        if (!v && !tourActive) onClose()
+      }}
+    >
       <SheetContent
         side="left"
         showCloseButton={false}
+        onInteractOutside={tourActive ? (e) => e.preventDefault() : undefined}
+        onEscapeKeyDown={tourActive ? (e) => e.preventDefault() : undefined}
         className="flex w-72 flex-col border-r border-sidebar-border bg-sidebar p-0"
       >
         <SheetHeader className="flex h-14 flex-row items-center gap-3 border-b border-sidebar-border px-4 space-y-0">
@@ -159,6 +172,7 @@ export const MobileNav = ({
           {onOpenSearch && (
             <motion.button
               type="button"
+              data-tour="shell-search"
               variants={itemVariants}
               onClick={() => {
                 onClose()
@@ -172,14 +186,16 @@ export const MobileNav = ({
             </motion.button>
           )}
 
-          {visiblePrimary.map((item) => (
-            <MobileNavItem key={item.to} item={item} onClose={onClose} />
-          ))}
+          <div data-tour="shell-primary-nav" className="flex flex-col gap-px">
+            {visiblePrimary.map((item) => (
+              <MobileNavItem key={item.to} item={item} onClose={onClose} />
+            ))}
+          </div>
           <motion.div
             variants={itemVariants}
             className="my-1.5 h-px bg-sidebar-border"
           />
-          <motion.div variants={itemVariants}>
+          <motion.div variants={itemVariants} data-tour="shell-scope-picker">
             <ChurchRoleScopePicker />
           </motion.div>
           <motion.div variants={itemVariants}>
@@ -188,6 +204,23 @@ export const MobileNav = ({
           {visibleSecondary.map((item) => (
             <MobileNavItem key={item.to} item={item} onClose={onClose} />
           ))}
+
+          {onOpenHelp && (
+            <motion.button
+              type="button"
+              data-tour="shell-help-trigger"
+              variants={itemVariants}
+              onClick={() => {
+                onClose()
+                onOpenHelp()
+              }}
+              aria-label={t('nav.openHelp')}
+              className="flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+            >
+              <HelpCircle className="size-4 shrink-0" />
+              {t('nav.help')}
+            </motion.button>
+          )}
 
           <motion.div variants={itemVariants} className="mt-1.5">
             <LanguageSwitcher variant="row" align="start" side="top" />

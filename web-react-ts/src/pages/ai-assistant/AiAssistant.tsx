@@ -18,6 +18,7 @@ import {
   type ThreadMessageLike,
 } from '@assistant-ui/react'
 import { ArrowUpIcon, HandHeart, History, PanelLeftOpen } from 'lucide-react'
+import { ThinkingOrb, type OrbState } from 'thinking-orbs'
 import { Button } from 'components/ui/button'
 import {
   Sheet,
@@ -331,10 +332,7 @@ const ChatThread = ({ disabled }: { disabled: boolean }) => {
         />
 
         <ThreadPrimitive.If running>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="inline-block size-1.5 animate-pulse rounded-full bg-foreground/40" />
-            {t('assistant.thinking')}
-          </div>
+          <ThinkingStatus />
         </ThreadPrimitive.If>
       </ThreadPrimitive.Viewport>
 
@@ -372,17 +370,50 @@ const ChatThread = ({ disabled }: { disabled: boolean }) => {
   )
 }
 
+const THINKING_STAGES: ReadonlyArray<{
+  state: OrbState
+  labelKey: string
+  delayMs: number
+}> = [
+  { state: 'searching', labelKey: 'assistant.stages.searching', delayMs: 0 },
+  { state: 'weaving', labelKey: 'assistant.stages.weaving', delayMs: 2200 },
+  { state: 'composing', labelKey: 'assistant.stages.composing', delayMs: 4800 },
+]
+
+const ThinkingStatus = () => {
+  const { t } = useTranslation()
+  const [stageIndex, setStageIndex] = useState(0)
+
+  useEffect(() => {
+    const timers = THINKING_STAGES.slice(1).map((stage, idx) =>
+      window.setTimeout(() => setStageIndex(idx + 1), stage.delayMs)
+    )
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id))
+    }
+  }, [])
+
+  const current = THINKING_STAGES[stageIndex]
+  const label = t(current.labelKey)
+
+  return (
+    <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
+      <ThinkingOrb state={current.state} size={20} aria-label={label} />
+      <span>{label}</span>
+    </div>
+  )
+}
+
 const EmptyState = ({ disabled }: { disabled: boolean }) => {
   const { t } = useTranslation()
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-12 text-center">
-      <div
-        className="flex size-14 items-center justify-center rounded-2xl"
-        style={{ backgroundColor: 'hsl(var(--brand) / 0.12)' }}
-      >
-        <HandHeart className="size-7" style={{ color: 'hsl(var(--brand))' }} />
-      </div>
+      <ThinkingOrb
+        state="breathing"
+        size={64}
+        aria-label={t('assistant.howCanIHelp')}
+      />
       <div className="max-w-md space-y-1">
         <h2 className="text-base font-semibold text-foreground">
           {t('assistant.howCanIHelp')}

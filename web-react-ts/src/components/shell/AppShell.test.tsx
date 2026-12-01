@@ -19,6 +19,14 @@ vi.mock('./SearchPalette', () => ({
   default: () => <div data-testid="search-palette" />,
 }))
 
+vi.mock('./help/HelpDrawer', () => ({
+  HelpDrawer: () => <div data-testid="help-drawer" />,
+}))
+
+vi.mock('./help/GuidedTour', () => ({
+  GuidedTour: () => <div data-testid="guided-tour" />,
+}))
+
 vi.mock('./LanguageSwitcher', () => ({
   LanguageSwitcher: () => (
     <button type="button" aria-label="Change language">

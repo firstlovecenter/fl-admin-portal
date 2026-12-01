@@ -262,3 +262,6 @@ export const useChurchRoleScope = () => {
 
   return context
 }
+
+export const useOptionalChurchRoleScope = () =>
+  useContext(ChurchRoleScopeContext)

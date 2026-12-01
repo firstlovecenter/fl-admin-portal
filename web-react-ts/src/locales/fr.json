@@ -2304,7 +2304,9 @@
     "openProfileMenu": "Ouvrir le menu du profil",
     "openNavigation": "Ouvrir la navigation",
     "closeNavigation": "Fermer la navigation",
-    "goBack": "Retour"
+    "goBack": "Retour",
+    "help": "Aide et guide",
+    "openHelp": "Ouvrir l’aide et le guide de navigation"
   },
   "reports": {
     "home": {
@@ -2624,7 +2626,224 @@
       "noResults": "Aucun résultat pour « {{query}} »",
       "showMore": "Afficher plus de résultats",
       "memberFallback": "Membre",
-      "bacentaSubtitle": "Bacenta {{name}}"
+      "bacentaSubtitle": "Bacenta {{name}}",
+      "quickActions": "Navigation rapide",
+      "pagesAndTasks": "Pages et tâches"
+    },
+    "help": {
+      "title": "Guide de navigation",
+      "subtitle": "Repérez-vous rapidement dans Synago",
+      "filterPlaceholder": "Rechercher un mot dans vos pages (ex. bordereau, mobilisation, retards)…",
+      "matchingTasks": "Pages et tâches correspondantes",
+      "noMatchingTasks": "Aucune page ou tâche ne correspond à « {{query}} »",
+      "currentScopeLabel": "Église active en focus",
+      "currentScopeHint": "Les tableaux de bord, membres et rapports reflètent cette église. Changez-la à tout moment depuis Église en focus dans la barre latérale.",
+      "onThisPage": "Sur cette page",
+      "quickJumps": "Prochaines étapes suggérées",
+      "allPages": "Toutes les pages disponibles",
+      "replayTour": "Lancer la visite guidée",
+      "openSearch": "Ouvrir la recherche",
+      "actions": {
+        "home": {
+          "title": "Tableau de bord",
+          "description": "Vue d’ensemble de votre église active et de l’activité hebdomadaire",
+          "keywords": "accueil aperçu tableau de bord"
+        },
+        "members": {
+          "title": "Annuaire des membres",
+          "description": "Parcourir, filtrer et gérer les membres de votre église",
+          "keywords": "personnes membres annuaire liste"
+        },
+        "addMember": {
+          "title": "Ajouter un membre",
+          "description": "Inscrire un nouveau membre dans une bacenta",
+          "keywords": "créer inscrire nouveau membre"
+        },
+        "services": {
+          "title": "Cultes et banque",
+          "description": "Enregistrer les cultes, présences, offrandes et bordereaux",
+          "keywords": "culte présence offrande revenu banque dimanche"
+        },
+        "arrivals": {
+          "title": "Arrivées et bus",
+          "description": "Suivre la mobilisation, les véhicules et les arrivées du dimanche",
+          "keywords": "bus mobilisation véhicules arrivées transport"
+        },
+        "accounts": {
+          "title": "Comptes et rapprochement",
+          "description": "Consulter les comptes, transactions et rapprochements",
+          "keywords": "finances argent rapprochement transactions comptes"
+        },
+        "reports": {
+          "title": "Rapports et exports",
+          "description": "Consulter et exporter les rapports d’annuaire, bus et retardataires",
+          "keywords": "télécharger csv excel exporter rapports"
+        },
+        "trends": {
+          "title": "Tendances et graphiques",
+          "description": "Suivre l’évolution des présences et des revenus",
+          "keywords": "graphiques historique croissance statistiques"
+        },
+        "maps": {
+          "title": "Cartes et évangélisation",
+          "description": "Explorer les membres, bacentas et lieux sur la carte",
+          "keywords": "carte lieux géographie évangélisation"
+        },
+        "shepherdingControl": {
+          "title": "Contrôle pastoral",
+          "description": "Suivre la supervision et l’activité pastorale",
+          "keywords": "supervision responsables contrôle"
+        },
+        "aiAssistant": {
+          "title": "Assistant IA",
+          "description": "Posez des questions sur vos données en langage naturel",
+          "keywords": "ia chat assistant aide"
+        },
+        "settings": {
+          "title": "Paramètres",
+          "description": "Gérer la langue, le thème, l’église par défaut et le profil",
+          "keywords": "préférences thème sombre clair langue profil"
+        },
+        "reportsDirectory": {
+          "title": "Rapport d’annuaire",
+          "description": "Exporter et consulter les chiffres de l’annuaire",
+          "keywords": "rapport annuaire membres csv excel"
+        },
+        "reportsBussing": {
+          "title": "Rapport de bus",
+          "description": "Consulter la présence hebdomadaire des bus",
+          "keywords": "rapport bus transport présence"
+        },
+        "reportsWeekday": {
+          "title": "Rapport des cultes de semaine",
+          "description": "Vérifier les cultes de bacenta en semaine",
+          "keywords": "rapport semaine bacenta culte"
+        },
+        "reportsDefaulters": {
+          "title": "Rapport des retardataires",
+          "description": "Repérer les églises sans formulaire ou dépôt bancaire",
+          "keywords": "retardataires non déposé manquant annulé"
+        },
+        "reportsArrivals": {
+          "title": "Rapport des arrivées",
+          "description": "Analyser les arrivées du dimanche par sous-église",
+          "keywords": "rapport arrivées dimanche"
+        }
+      },
+      "pages": {
+        "dashboard": {
+          "title": "Votre tableau de bord",
+          "summary": "Votre point de départ avec les chiffres clés de votre Église en focus.",
+          "tip1": "Vous avez plusieurs rôles ? Utilisez Église en focus dans le menu latéral pour changer d’église.",
+          "tip2": "Appuyez sur Ctrl+K (ou ⌘K sur Mac) pour accéder rapidement à un membre ou une page.",
+          "tip3": "Utilisez les cartes ci-dessous pour ouvrir les cultes, arrivées ou membres."
+        },
+        "members": {
+          "title": "Annuaire et membres",
+          "summary": "Consultez les profils des membres, les bacentas et la structure de l’église.",
+          "tip1": "Cliquez sur un membre ou une église pour voir son profil complet.",
+          "tip2": "Utilisez la recherche globale pour trouver rapidement une personne."
+        },
+        "services": {
+          "title": "Cultes et banque",
+          "summary": "Enregistrez les présences et offrandes, téléversez les bordereaux et suivez les retards.",
+          "tip1": "Vérifiez l’Église en focus avant d’enregistrer un culte.",
+          "tip2": "Consultez Tendances ou Rapports pour comparer les semaines."
+        },
+        "arrivals": {
+          "title": "Arrivées et bus",
+          "summary": "Gérez la mobilisation, les véhicules, les comptages et les paiements de bus.",
+          "tip1": "Utilisez le sélecteur de date pour changer de jour de bus.",
+          "tip2": "Suivez chaque étape de la mobilisation jusqu’à l’arrivée confirmée."
+        },
+        "accounts": {
+          "title": "Comptes et rapprochement",
+          "summary": "Suivez les comptes financiers, dépôts et rapprochements.",
+          "tip1": "Vérifiez régulièrement les transactions en attente.",
+          "tip2": "Utilisez Rapports pour exporter les résumés."
+        },
+        "reports": {
+          "title": "Rapports et tendances",
+          "summary": "Analysez les présences, arrivées, cultes de semaine et retardataires.",
+          "tip1": "Explorez les sous-églises pour identifier les priorités.",
+          "tip2": "Changez d’Église en focus pour voir un autre niveau."
+        },
+        "maps": {
+          "title": "Cartes et évangélisation",
+          "summary": "Visualisez les membres, bacentas et lieux d’évangélisation.",
+          "tip1": "Utilisez la recherche sur la carte pour trouver un lieu.",
+          "tip2": "Touchez un marqueur pour voir les détails."
+        },
+        "shepherdingControl": {
+          "title": "Contrôle pastoral",
+          "summary": "Vue d’ensemble du suivi pastoral et des indicateurs de leadership.",
+          "tip1": "Filtrez par niveau d’église ou période.",
+          "tip2": "Utilisez le mode projecteur pour les présentations."
+        },
+        "aiAssistant": {
+          "title": "Assistant IA",
+          "summary": "Posez vos questions en langage naturel sur vos données d’église.",
+          "tip1": "Précisez le nom de l’église ou la période pour des réponses exactes.",
+          "tip2": "Retrouvez vos échanges précédents dans l’historique."
+        },
+        "settings": {
+          "title": "Paramètres et profil",
+          "summary": "Personnalisez la langue, le thème, l’église par défaut et les notifications.",
+          "tip1": "Définissez une Église en focus par défaut pour gagner du temps.",
+          "tip2": "Changez de mode clair/sombre à tout moment."
+        },
+        "general": {
+          "title": "Naviguer dans Synago",
+          "summary": "Utilisez le menu latéral ou la recherche globale pour accéder rapidement à chaque section.",
+          "tip1": "Appuyez sur Ctrl+K (⌘K sur Mac) pour ouvrir la recherche.",
+          "tip2": "Appuyez sur ? à tout moment pour rouvrir ce guide."
+        }
+      },
+      "foundOnPage": "Trouvé sur la page"
+    },
+    "tour": {
+      "dialogLabel": "Visite guidée du portail",
+      "stepCounter": "Étape {{current}} sur {{total}}",
+      "skip": "Passer",
+      "back": "Retour",
+      "next": "Suivant",
+      "done": "Terminer",
+      "welcome": {
+        "arrivals": {
+          "title": "Bienvenue dans Synago Arrivées",
+          "description": "Voici une visite rapide de 30 secondes pour maîtriser le suivi des bus et des arrivées."
+        },
+        "teller": {
+          "title": "Bienvenue dans Synago",
+          "description": "Voici une visite rapide de 30 secondes pour naviguer entre les cultes, offrandes et la recherche."
+        },
+        "admin": {
+          "title": "Bienvenue dans Synago",
+          "description": "Voici une visite rapide de la navigation, du changement d’église et de la recherche rapide."
+        },
+        "leader": {
+          "title": "Bienvenue dans Synago",
+          "description": "Voici une visite rapide pour trouver des membres, enregistrer des cultes et changer d’église facilement."
+        }
+      },
+      "steps": {
+        "search": {
+          "title": "Allez partout avec la Recherche",
+          "description": "Cliquez ici ou appuyez sur Ctrl+K (⌘K) pour rechercher des membres, des églises ou des tâches."
+        },
+        "navigation": {
+          "title": "Votre espace principal",
+          "description": "Accédez au tableau de bord, aux membres, aux cultes et aux arrivées depuis ce menu."
+        },
+        "scope": {
+          "title": "Changez d’Église en focus",
+          "description": "Si vous avez plusieurs rôles, choisissez ici l’église active. Les tableaux de bord se mettent à jour automatiquement."
+        },
+        "help": {
+          "title": "L’aide toujours à portée de clic",
+          "description": "Ouvrez Aide et guide (ou appuyez sur ?) à tout moment pour voir les conseils de la page ou relancer cette visite."
+        }
+      }
     }
   },
   "maps": {
@@ -2757,6 +2976,11 @@
     "noPastChats": "Aucune conversation pour le moment. Posez une question pour commencer.",
     "deleteChat": "Supprimer la conversation",
     "todaysTip": "Conseil du jour",
-    "readNext": "À lire ensuite :"
+    "readNext": "À lire ensuite :",
+    "stages": {
+      "searching": "Recherche dans les enseignements…",
+      "weaving": "Mise en lien des passages…",
+      "composing": "Rédaction de la réponse…"
+    }
   }
 }

@@ -2304,7 +2304,9 @@
     "openProfileMenu": "Abrir menu do perfil",
     "openNavigation": "Abrir navegação",
     "closeNavigation": "Fechar navegação",
-    "goBack": "Voltar"
+    "goBack": "Voltar",
+    "help": "Ajuda e guia",
+    "openHelp": "Abrir ajuda e guia de navegação"
   },
   "reports": {
     "home": {
@@ -2624,7 +2626,224 @@
       "noResults": "Nenhum resultado para «{{query}}»",
       "showMore": "Mostrar mais resultados",
       "memberFallback": "Membro",
-      "bacentaSubtitle": "Bacenta {{name}}"
+      "bacentaSubtitle": "Bacenta {{name}}",
+      "quickActions": "Navegação rápida",
+      "pagesAndTasks": "Páginas e tarefas"
+    },
+    "help": {
+      "title": "Guia de navegação",
+      "subtitle": "Encontre o que precisa no Synago com facilidade",
+      "filterPlaceholder": "Pesquise qualquer palavra das suas páginas (ex. comprovativo, mobilização, pendentes)…",
+      "matchingTasks": "Páginas e tarefas correspondentes",
+      "noMatchingTasks": "Nenhuma página ou tarefa encontrada para \"{{query}}\"",
+      "currentScopeLabel": "Igreja ativa em foco",
+      "currentScopeHint": "Os painéis, membros e relatórios refletem esta igreja. Altere a qualquer momento em Igreja em foco na barra lateral.",
+      "onThisPage": "Nesta página",
+      "quickJumps": "Próximos passos sugeridos",
+      "allPages": "Todas as páginas disponíveis",
+      "replayTour": "Fazer visita guiada",
+      "openSearch": "Abrir pesquisa",
+      "actions": {
+        "home": {
+          "title": "Painel principal",
+          "description": "Resumo da sua igreja ativa e atividade semanal",
+          "keywords": "início resumo painel"
+        },
+        "members": {
+          "title": "Diretório de membros",
+          "description": "Explorar, filtrar e gerir os membros da sua igreja",
+          "keywords": "pessoas membros diretório lista"
+        },
+        "addMember": {
+          "title": "Adicionar novo membro",
+          "description": "Registar um novo membro numa bacenta",
+          "keywords": "criar registar novo membro"
+        },
+        "services": {
+          "title": "Cultos e banco",
+          "description": "Registar cultos, presenças, ofertas e depósitos bancários",
+          "keywords": "culto presença oferta receitas banco domingo"
+        },
+        "arrivals": {
+          "title": "Chegadas e autocarros",
+          "description": "Acompanhar mobilização, veículos e chegadas de domingo",
+          "keywords": "autocarro ônibus mobilização veículos chegadas"
+        },
+        "accounts": {
+          "title": "Contas e reconciliação",
+          "description": "Consultar contas, transações e reconciliações",
+          "keywords": "finanças dinheiro reconciliação contas"
+        },
+        "reports": {
+          "title": "Relatórios e exportações",
+          "description": "Ver e exportar relatórios de diretório, autocarros e pendentes",
+          "keywords": "baixar csv excel exportar relatórios"
+        },
+        "trends": {
+          "title": "Tendências e gráficos",
+          "description": "Acompanhar tendências de presença e receitas ao longo das semanas",
+          "keywords": "gráficos histórico crescimento estatísticas"
+        },
+        "maps": {
+          "title": "Mapas e evangelismo",
+          "description": "Explorar membros, bacentas e locais no mapa",
+          "keywords": "mapa locais geografia evangelismo"
+        },
+        "shepherdingControl": {
+          "title": "Controlo pastoral",
+          "description": "Acompanhar a supervisão e a atividade pastoral",
+          "keywords": "supervisão líderes controlo"
+        },
+        "aiAssistant": {
+          "title": "Assistente IA",
+          "description": "Faça perguntas sobre os dados da igreja em linguagem natural",
+          "keywords": "ia chat assistente ajuda"
+        },
+        "settings": {
+          "title": "Definições",
+          "description": "Gerir idioma, tema, igreja predefinida e perfil",
+          "keywords": "preferências tema escuro claro idioma perfil"
+        },
+        "reportsDirectory": {
+          "title": "Relatório de diretório",
+          "description": "Exportar e rever os números do diretório de membros",
+          "keywords": "relatório diretório membros csv excel"
+        },
+        "reportsBussing": {
+          "title": "Relatório de autocarros",
+          "description": "Rever a presença semanal de autocarros por sub-igreja",
+          "keywords": "relatório autocarros ônibus presença"
+        },
+        "reportsWeekday": {
+          "title": "Relatório de cultos semanais",
+          "description": "Verificar registos de cultos semanais de bacenta",
+          "keywords": "relatório semana bacenta culto"
+        },
+        "reportsDefaulters": {
+          "title": "Relatório de pendentes",
+          "description": "Identificar igrejas sem formulário, depósito ou com cultos cancelados",
+          "keywords": "pendentes em falta não depositado cancelado"
+        },
+        "reportsArrivals": {
+          "title": "Relatório de chegadas",
+          "description": "Analisar contagens e horários de chegadas de domingo",
+          "keywords": "relatório chegadas domingo"
+        }
+      },
+      "pages": {
+        "dashboard": {
+          "title": "O seu painel",
+          "summary": "O ponto de partida com os números principais da sua Igreja em foco.",
+          "tip1": "Tem vários cargos? Use Igreja em foco na barra lateral para alternar entre igrejas.",
+          "tip2": "Prima Ctrl+K (ou ⌘K no Mac) para ir diretamente a qualquer membro ou página.",
+          "tip3": "Use os cartões abaixo para abrir cultos, chegadas ou membros."
+        },
+        "members": {
+          "title": "Diretório e membros",
+          "summary": "Consulte perfis de membros, bacentas e estrutura da igreja.",
+          "tip1": "Clique num membro ou igreja para ver o perfil completo.",
+          "tip2": "Use a pesquisa global para encontrar rapidamente alguém."
+        },
+        "services": {
+          "title": "Cultos e banco",
+          "summary": "Registe presenças e ofertas semanais, envie comprovativos e veja pendentes.",
+          "tip1": "Confirme a Igreja em foco antes de registar um culto.",
+          "tip2": "Consulte Tendências ou Relatórios para comparar semanas."
+        },
+        "arrivals": {
+          "title": "Chegadas e autocarros",
+          "summary": "Gerencie mobilização, veículos, contagens e pagamentos de autocarros.",
+          "tip1": "Use o seletor de data para mudar entre os dias da semana.",
+          "tip2": "Acompanhe cada fase da mobilização até à chegada confirmada."
+        },
+        "accounts": {
+          "title": "Contas e reconciliação",
+          "summary": "Acompanhe contas financeiras, depósitos e estado da reconciliação.",
+          "tip1": "Verifique regularmente as transações pendentes.",
+          "tip2": "Use Relatórios para exportar resumos."
+        },
+        "reports": {
+          "title": "Relatórios e tendências",
+          "summary": "Analise presenças, autocarros, cultos semanais e pendentes.",
+          "tip1": "Explore sub-igrejas para identificar áreas de acompanhamento.",
+          "tip2": "Mude a Igreja em foco para ver outro nível."
+        },
+        "maps": {
+          "title": "Mapas e evangelismo",
+          "summary": "Visualize onde estão os membros, bacentas e locais de evangelismo.",
+          "tip1": "Use a pesquisa do mapa para ir a um local.",
+          "tip2": "Toque num marcador para ver os detalhes."
+        },
+        "shepherdingControl": {
+          "title": "Controlo pastoral",
+          "summary": "Visão geral do acompanhamento pastoral e métricas de liderança.",
+          "tip1": "Filtre por nível de igreja ou período.",
+          "tip2": "Use o modo projetor em apresentações."
+        },
+        "aiAssistant": {
+          "title": "Assistente IA",
+          "summary": "Faça perguntas em linguagem natural sobre métricas e fluxos da igreja.",
+          "tip1": "Indique o nome da igreja ou o período para respostas mais precisas.",
+          "tip2": "Consulte conversas anteriores no histórico."
+        },
+        "settings": {
+          "title": "Definições e perfil",
+          "summary": "Personalize idioma, tema, igreja predefinida e notificações.",
+          "tip1": "Defina uma Igreja em foco predefinida para abrir logo na sua igreja principal.",
+          "tip2": "Alterne entre modo claro e escuro quando quiser."
+        },
+        "general": {
+          "title": "Navegar no Synago",
+          "summary": "Use a barra lateral ou a pesquisa global para aceder rapidamente a qualquer pessoa, igreja ou tarefa.",
+          "tip1": "Prima Ctrl+K (⌘K no Mac) para abrir a pesquisa global.",
+          "tip2": "Prima ? a qualquer momento para reabrir este guia."
+        }
+      },
+      "foundOnPage": "Encontrado na página"
+    },
+    "tour": {
+      "dialogLabel": "Visita guiada ao portal",
+      "stepCounter": "Passo {{current}} de {{total}}",
+      "skip": "Ignorar",
+      "back": "Voltar",
+      "next": "Seguinte",
+      "done": "Concluir",
+      "welcome": {
+        "arrivals": {
+          "title": "Bem-vindo ao Synago Chegadas",
+          "description": "Uma visita rápida de 30 segundos pelas ferramentas para gerir autocarros e chegadas."
+        },
+        "teller": {
+          "title": "Bem-vindo ao Synago",
+          "description": "Uma visita rápida de 30 segundos por cultos, ofertas e pesquisa rápida."
+        },
+        "admin": {
+          "title": "Bem-vindo ao Synago",
+          "description": "Uma visita rápida pela navegação, troca de igreja em foco e pesquisa rápida."
+        },
+        "leader": {
+          "title": "Bem-vindo ao Synago",
+          "description": "Uma visita rápida para encontrar membros, registar cultos e mudar de igreja com facilidade."
+        }
+      },
+      "steps": {
+        "search": {
+          "title": "Vá a qualquer lugar com a Pesquisa",
+          "description": "Clique aqui ou prima Ctrl+K (⌘K) para pesquisar membros, igrejas ou saltar para páginas e tarefas."
+        },
+        "navigation": {
+          "title": "O seu espaço principal",
+          "description": "Aceda ao Painel, Membros, Cultos, Chegadas e outras ferramentas do seu cargo a partir daqui."
+        },
+        "scope": {
+          "title": "Altere a Igreja em foco",
+          "description": "Se serve em mais de uma igreja ou cargo, escolha aqui em qual está a trabalhar. Os painéis atualizam-se automaticamente."
+        },
+        "help": {
+          "title": "Ajuda sempre a um clique",
+          "description": "Abra Ajuda e guia (ou prima ?) a qualquer momento para dicas da página ou para repetir esta visita."
+        }
+      }
     }
   },
   "maps": {
@@ -2757,6 +2976,11 @@
     "noPastChats": "Ainda não há conversas anteriores. Faça uma pergunta para começar.",
     "deleteChat": "Eliminar conversa",
     "todaysTip": "Dica de hoje",
-    "readNext": "Ler a seguir:"
+    "readNext": "Ler a seguir:",
+    "stages": {
+      "searching": "Pesquisando ensinamentos…",
+      "weaving": "Conectando passagens…",
+      "composing": "Escrevendo resposta…"
+    }
   }
 }

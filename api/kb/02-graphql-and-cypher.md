@@ -48,6 +48,17 @@ Rules:
   interpolate.
 - For aggregate counts, prefer `COUNT(DISTINCT x)` to avoid double-counting
   through join paths.
+- **Return the raw node, never a projected Map, when the return type has `@relationship` fields.**
+  `@neo4j/graphql` v7 resolves `@relationship` fields by generating a fresh
+  Cypher traversal from the returned variable. If that variable is a projected
+  Map (`RETURN node { .*, rel: ... }`) rather than a Node, Neo4j throws
+  `Type mismatch: … defined with conflicting type Map (expected Node)`.
+  Use `RETURN node` and let the framework traverse relationships itself.
+  Map projections (`RETURN x { .field, .field2 }`) are only safe on `@cypher`
+  fields whose return type contains **only** scalar / computed fields (no
+  `@relationship` declarations).
+- When a `@cypher` MATCH traverses multiple hops (e.g. `[:HAS*2]`), use
+  `WITH DISTINCT node` before ORDER BY to prevent duplicates from fanout paths.
 - Keep `@cypher` blocks readable; if the query exceeds ~30 lines, move it into
   a `*-cypher.ts` constant and call it from a resolver instead — easier to
   maintain.
