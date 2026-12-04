@@ -1,5 +1,5 @@
-/* eslint-disable react/destructuring-assignment */
 import {
+  badRequest,
   errorHandling,
   isAuth,
   noEmptyArgsValidation,
@@ -46,7 +46,9 @@ const validateDirectoryLock = (
     directoryLock(userRoles ?? []) &&
     !DIRECTORY_LOCK_EXEMPT_SERVANTS.includes(servantType)
   ) {
-    throw new Error('Directory is locked till next Tuesday')
+    // SYN-296 — an expected business-rule refusal, not a fault: BAD_USER_INPUT
+    // logs at WARN (SYN-253), where a plain Error logged at ERROR.
+    throw badRequest('Directory is locked till next Tuesday')
   }
 }
 
