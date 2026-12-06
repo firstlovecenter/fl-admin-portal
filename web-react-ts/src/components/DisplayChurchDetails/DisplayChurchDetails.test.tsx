@@ -9,7 +9,10 @@ import { MemberContext } from 'contexts/MemberContext'
 import { MemberWithoutBioData } from 'global-types'
 import DisplayChurchDetails from './DisplayChurchDetails'
 
-vi.mock('auth/useAuth', () => ({ default: () => ({ isAuthorised: () => false }) }))
+const authState = vi.hoisted(() => ({ isAuthorised: false }))
+vi.mock('auth/useAuth', () => ({
+  default: () => ({ isAuthorised: () => authState.isAuthorised }),
+}))
 vi.mock('components/LeaderAvatar/LeaderAvatar', () => ({ default: () => <div /> }))
 vi.mock('components/LeaderAvatar/MemberAvatarWithName', () => ({ default: () => <div /> }))
 vi.mock('components/Last3WeeksCard', () => ({
@@ -54,6 +57,7 @@ vi.mock('components/buttons/CloseDownBacentaButton', () => ({
 afterEach(async () => {
   cleanup()
   gates.headerActionsOpen = false
+  authState.isAuthorised = false
   await i18n.changeLanguage('en')
 })
 
@@ -145,5 +149,150 @@ describe('SYN-233 — close-down button receives the member count', () => {
       'data-member-count',
       'undefined'
     )
+  })
+})
+
+describe('Multi-admin display & access gates', () => {
+  const primaryAdmin = {
+    __typename: 'Member',
+    id: 'primary-1',
+    firstName: 'Kofi',
+    lastName: 'Boateng',
+    fullName: 'Kofi Boateng',
+    nameWithTitle: 'Kofi Boateng',
+    pictureUrl: '',
+    currentTitle: 'Pastor',
+    phoneNumber: '',
+    whatsappNumber: '',
+  } as MemberWithoutBioData
+
+  const assistant1 = {
+    __typename: 'Member',
+    id: 'asst-1',
+    firstName: 'Esi',
+    lastName: 'Owusu',
+    fullName: 'Esi Owusu',
+    nameWithTitle: 'Esi Owusu',
+    pictureUrl: '',
+    currentTitle: 'Pastor',
+    phoneNumber: '',
+    whatsappNumber: '',
+  } as MemberWithoutBioData
+
+  const assistant2 = {
+    __typename: 'Member',
+    id: 'asst-2',
+    firstName: 'Yaw',
+    lastName: 'Addo',
+    fullName: 'Yaw Addo',
+    nameWithTitle: 'Yaw Addo',
+    pictureUrl: '',
+    currentTitle: 'Pastor',
+    phoneNumber: '',
+    whatsappNumber: '',
+  } as MemberWithoutBioData
+
+  const govProps = {
+    churchId: 'gov-1',
+    churchType: 'Governorship' as const,
+    name: 'Test Gov',
+    leaderTitle: 'Governor',
+    editlink: '/governorship/editgovernorship',
+    admin: primaryAdmin,
+    assistantAdmins: [assistant1, assistant2],
+  }
+
+  it('renders Primary Admin and Assistant Admins in the identity panel', () => {
+    renderPage(govProps)
+
+    expect(screen.getAllByText('Primary Admin').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Kofi Boateng').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Assistant Admins').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Esi Owusu').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Yaw Addo').length).toBeGreaterThan(0)
+  })
+
+  it('hides Manage Admins button for an Assistant Admin or unauthorized viewer', () => {
+    authState.isAuthorised = false
+    render(
+      <MemoryRouter>
+        <MockedProvider mocks={[]}>
+          <ChurchContext.Provider value={churchContextValue as never}>
+            <MemberContext.Provider
+              value={{ currentUser: { id: 'asst-1', roles: ['adminGovernorship'] } } as never}
+            >
+              <DisplayChurchDetails {...props} {...govProps} />
+            </MemberContext.Provider>
+          </ChurchContext.Provider>
+        </MockedProvider>
+      </MemoryRouter>
+    )
+
+    expect(
+      screen.queryByRole('button', { name: /Manage Admins/i })
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows Manage Admins for the church Primary Admin without parent-level role (Assistants only)', () => {
+    authState.isAuthorised = false
+    render(
+      <MemoryRouter>
+        <MockedProvider mocks={[]}>
+          <ChurchContext.Provider value={churchContextValue as never}>
+            <MemberContext.Provider
+              value={{ currentUser: { id: 'primary-1', roles: ['adminGovernorship'] } } as never}
+            >
+              <DisplayChurchDetails {...props} {...govProps} />
+            </MemberContext.Provider>
+          </ChurchContext.Provider>
+        </MockedProvider>
+      </MemoryRouter>
+    )
+
+    const manageButtons = screen.getAllByRole('button', {
+      name: /Manage Admins/i,
+    })
+    fireEvent.click(manageButtons[0])
+
+    expect(
+      screen.getByRole('heading', { name: /Manage Governorship Admins/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Assistant Admins (2/4)')
+    ).toBeInTheDocument()
+    // Primary Admin cannot change/remove Primary or Make Primary
+    expect(
+      screen.queryByRole('button', { name: /Make Primary/i })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Change Primary Admin/i })
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows full Primary + Assistant controls for a parent-level admin and translates to French', async () => {
+    authState.isAuthorised = true
+    renderPage(govProps)
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Manage Admins/i })[0])
+    expect(
+      screen.getAllByRole('button', { name: /Make Primary/i })
+    ).toHaveLength(2)
+    expect(
+      screen.getByRole('button', { name: /Change Primary Admin/i })
+    ).toBeInTheDocument()
+
+    cleanup()
+    await i18n.changeLanguage('fr')
+    renderPage(govProps)
+
+    expect(
+      screen.getAllByText(i18n.t('directory.displayChurchDetails.primaryAdmin'))
+        .length
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getAllByText(
+        i18n.t('directory.displayChurchDetails.assistantAdmins')
+      ).length
+    ).toBeGreaterThan(0)
   })
 })

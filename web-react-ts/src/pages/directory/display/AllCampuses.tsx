@@ -337,6 +337,11 @@ const DisplayAllCampuses = () => {
                                     'directory.displayChurchDetails.admin'
                                   ),
                                 })}
+                              {oversight?.assistantAdmins?.length > 0 && (
+                                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                  (+{oversight.assistantAdmins.length})
+                                </span>
+                              )}
                             </p>
                           </div>
                         </Link>

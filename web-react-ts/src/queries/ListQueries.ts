@@ -68,6 +68,11 @@ export const GET_COUNCIL_GOVERNORSHIPS = gql`
         firstName
         lastName
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+      }
       stream {
         id
         campus {
@@ -93,6 +98,11 @@ export const GET_COUNCIL_GOVERNORSHIPS = gql`
           pictureUrl
         }
         admin {
+          id
+          firstName
+          lastName
+        }
+        assistantAdmins {
           id
           firstName
           lastName
@@ -127,6 +137,12 @@ export const GET_CAMPUS_GOVERNORSHIPS = gql`
         lastName
         fullName
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+      }
       governorships {
         name
         id
@@ -139,6 +155,11 @@ export const GET_CAMPUS_GOVERNORSHIPS = gql`
           pictureUrl
         }
         admin {
+          id
+          firstName
+          lastName
+        }
+        assistantAdmins {
           id
           firstName
           lastName
@@ -166,6 +187,12 @@ export const GET_STREAM_COUNCILS = gql`
         lastName
         fullName
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+      }
       councils {
         name
         id
@@ -181,6 +208,11 @@ export const GET_STREAM_COUNCILS = gql`
           pictureUrl
         }
         admin {
+          id
+          firstName
+          lastName
+        }
+        assistantAdmins {
           id
           firstName
           lastName
@@ -212,6 +244,12 @@ export const GET_CAMPUS_STREAMS = gql`
         lastName
         fullName
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+      }
       streams {
         name
         id
@@ -225,6 +263,12 @@ export const GET_CAMPUS_STREAMS = gql`
           pictureUrl
         }
         admin {
+          id
+          firstName
+          lastName
+          fullName
+        }
+        assistantAdmins {
           id
           firstName
           lastName
@@ -271,6 +315,12 @@ export const GET_DENOMINATION_OVERSIGHTS = gql`
           lastName
           fullName
         }
+        assistantAdmins {
+          id
+          firstName
+          lastName
+          fullName
+        }
       }
     }
   }
@@ -289,6 +339,12 @@ export const GET_OVERSIGHT_CAMPUSES = gql`
       }
       memberCount
       admin {
+        id
+        firstName
+        lastName
+        fullName
+      }
+      assistantAdmins {
         id
         firstName
         lastName
@@ -314,6 +370,12 @@ export const GET_OVERSIGHT_CAMPUSES = gql`
           lastName
           fullName
         }
+        assistantAdmins {
+          id
+          firstName
+          lastName
+          fullName
+        }
       }
     }
   }
@@ -332,6 +394,12 @@ export const GET_STREAM_GOVERNORSHIPS = gql`
       }
       memberCount
       admin {
+        id
+        firstName
+        lastName
+        fullName
+      }
+      assistantAdmins {
         id
         firstName
         lastName

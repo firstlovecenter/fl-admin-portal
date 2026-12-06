@@ -473,6 +473,11 @@ const AllCampusCouncils = () => {
                                     'directory.displayChurchDetails.admin'
                                   ),
                                 })}
+                              {campus?.assistantAdmins?.length > 0 && (
+                                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                  (+{campus.assistantAdmins.length})
+                                </span>
+                              )}
                             </p>
                           </div>
                         </Link>

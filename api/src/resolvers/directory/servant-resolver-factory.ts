@@ -13,7 +13,13 @@ import { Context } from '../utils/neo4j-types'
 import { Member, Role } from '../utils/types'
 import { permitAdmin, permitAdminArrivals } from '../permissions'
 import { isAuth } from '../utils/utils'
-import { MakeServant, RemoveServant } from './make-remove-servants'
+import {
+  AddAssistantAdmin,
+  MakeServant,
+  PromoteAssistantAdmin,
+  RemoveAssistantAdmin,
+  RemoveServant,
+} from './make-remove-servants'
 import { ServantMutationConfig, SERVANT_MUTATIONS } from './servant-config'
 
 /**
@@ -54,16 +60,40 @@ const createServantResolver = async (
     isAuth(['fishers'], context.jwt?.roles)
   }
 
-  const isRemoval = config.action === 'remove'
-  const handler = isRemoval ? RemoveServant : MakeServant
+  let result: unknown
+  if (config.action === 'addAssistant') {
+    result = await AddAssistantAdmin(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType
+    )
+  } else if (config.action === 'removeAssistant') {
+    result = await RemoveAssistantAdmin(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType
+    )
+  } else if (config.action === 'promoteAssistant') {
+    result = await PromoteAssistantAdmin(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType
+    )
+  } else {
+    const isRemoval = config.action === 'remove'
+    const handler = isRemoval ? RemoveServant : MakeServant
 
-  const result = await handler(
-    context,
-    args,
-    getPermittedRoles(),
-    config.churchType,
-    config.servantType
-  )
+    result = await handler(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType,
+      config.servantType
+    )
+  }
 
   // Config-declared side-effect (servant-config.ts `mirrorStreamTeller`):
   // mirror the Stream Admin make/remove onto the IS_TELLER_FOR edge for the
@@ -74,13 +104,17 @@ const createServantResolver = async (
   // safe to run for the teller edge. The nested call re-runs isAuth +
   // assertCan bound to `streamId`, so it cannot mint a teller edge on a
   // stream the caller does not administer.
-  if (config.mirrorStreamTeller) {
+  if (config.mirrorStreamTeller && config.action !== 'promoteAssistant') {
     const adminArgs = args as unknown as Record<string, string>
     const tellerArgs = {
       streamId: adminArgs.streamId,
       tellerId: adminArgs.adminId,
     }
-    await handler(
+    const tellerHandler =
+      config.action === 'remove' || config.action === 'removeAssistant'
+        ? RemoveServant
+        : MakeServant
+    await tellerHandler(
       context,
       tellerArgs,
       permitAdmin('Stream'),

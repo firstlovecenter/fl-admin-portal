@@ -1,9 +1,12 @@
+import { GraphQLError } from 'graphql'
 import {
   badRequest,
   errorHandling,
   isAuth,
+  isClassifiedError,
   noEmptyArgsValidation,
   rearrangeCypherObject,
+  throwToSentry,
 } from '../utils/utils'
 import { ChurchLevel, Member, Role, ServantType } from '../utils/types'
 import {
@@ -12,6 +15,7 @@ import {
 } from '../utils/notify'
 import { Context } from '../utils/neo4j-types'
 import { assertCan } from '../utils/assert-can'
+import { canDoAt, permitAdmin } from '../permissions'
 import { matchChurchQuery } from '../cypher/resolver-cypher'
 import {
   churchInEmail,
@@ -19,7 +23,10 @@ import {
   parseForCache,
   parseForCacheRemoval,
 } from './helper-functions'
+import servantCypher from './servant-cypher'
 import { formatting, makeServantCypher, removeServantCypher } from './utils'
+
+export const MAX_ASSISTANT_ADMINS = 4
 
 const texts = require('../texts.json')
 
@@ -280,7 +287,12 @@ export const RemoveServant = async (
   }
 
   // Early exit if validation fails (except for special types)
-  const specialRemovalTypes = ['ArrivalsCounter', 'Teller', 'ArrivalsPayer']
+  const specialRemovalTypes = [
+    'ArrivalsCounter',
+    'Teller',
+    'ArrivalsPayer',
+    'Admin',
+  ]
   if (
     (!validateServant(servant) || !validateServant(newServant ?? {})) &&
     !specialRemovalTypes.includes(servantType) &&
@@ -322,4 +334,376 @@ export const RemoveServant = async (
   }
 
   return parseForCacheRemoval(servant, church, verb, servantLower)
+}
+
+const forbiddenError = (message: string): GraphQLError =>
+  new GraphQLError(message, {
+    extensions: { code: 'FORBIDDEN', severity: 'USER_ERROR' },
+  })
+
+const assertCanManageAssistants = async (params: {
+  context: Context
+  parentPermittedRoles: Role[]
+  churchType: ChurchLevel
+  churchLower: string
+  churchId: string
+  adminId: string
+}): Promise<void> => {
+  const {
+    context,
+    parentPermittedRoles,
+    churchType,
+    churchLower,
+    churchId,
+    adminId,
+  } = params
+
+  // Coarse gate first (admin<Level> and above) so unauthorized callers never
+  // see the directory-lock state.
+  validateAuthAndPermissions(permitAdmin(churchType), context.jwt?.roles)
+  validateDirectoryLock(context.jwt?.roles, 'admin')
+  validateArguments(churchLower, churchId, 'admin', adminId)
+
+  if (canDoAt(context.jwt?.servantTrees, parentPermittedRoles, churchId)) {
+    return
+  }
+
+  const userId = context.jwt?.userId
+  if (!userId) {
+    throw forbiddenError(
+      "You do not hold a required role at this church. Only a parent-level admin or this church's Primary Admin can manage Assistant Admins."
+    )
+  }
+
+  const session = context.executionContext.session()
+  try {
+    const res = await session.executeRead((tx) =>
+      tx.run(servantCypher.isPrimaryAdminOfChurch, { userId, churchId })
+    )
+    const isPrimary = Boolean(rearrangeCypherObject(res)?.isPrimaryAdmin)
+    if (!isPrimary) {
+      throw forbiddenError(
+        "You do not hold a required role at this church. Only a parent-level admin or this church's Primary Admin can manage Assistant Admins."
+      )
+    }
+  } finally {
+    await session.close()
+  }
+}
+
+const getAdminListsFromState = (stateRes: Record<string, any>) => ({
+  primaryAdminIds: Array.isArray(stateRes?.primaryAdminIds)
+    ? (stateRes.primaryAdminIds as string[])
+    : [],
+  assistantAdminIds: Array.isArray(stateRes?.assistantAdminIds)
+    ? (stateRes.assistantAdminIds as string[])
+    : [],
+})
+
+/**
+ * AddAssistantAdmin: Add an Assistant Admin (up to MAX_ASSISTANT_ADMINS = 4)
+ * Permitted for parent-level admins or the church's Primary Admin.
+ */
+export const AddAssistantAdmin = async (
+  context: Context,
+  args: any,
+  parentPermittedRoles: Role[],
+  churchType: ChurchLevel
+) => {
+  const { verb, servantLower, churchLower, memberQuery } = formatting(
+    churchType,
+    'Admin'
+  )
+  const churchId = args[`${churchLower}Id`]
+  const { adminId } = args
+
+  await assertCanManageAssistants({
+    context,
+    parentPermittedRoles,
+    churchType,
+    churchLower,
+    churchId,
+    adminId,
+  })
+
+  const { church, servant } = await fetchChurchAndServant(
+    context,
+    memberQuery,
+    churchId,
+    adminId
+  )
+  if (!church?.id) {
+    throw badRequest(`${churchType} not found`)
+  }
+  validateServant(servant)
+
+  const session = context.executionContext.session()
+  try {
+    await session.executeWrite(async (tx) => {
+      const stateRes = rearrangeCypherObject(
+        await tx.run(servantCypher.getChurchAdminState, {
+          churchId: church.id,
+        })
+      )
+      const { primaryAdminIds, assistantAdminIds } =
+        getAdminListsFromState(stateRes)
+
+      if (
+        primaryAdminIds.includes(servant.id) ||
+        assistantAdminIds.includes(servant.id)
+      ) {
+        throw badRequest('This member is already an admin for this church')
+      }
+      if (assistantAdminIds.length >= MAX_ASSISTANT_ADMINS) {
+        throw badRequest(
+          `This church already has the maximum of ${MAX_ASSISTANT_ADMINS} Assistant Admins`
+        )
+      }
+
+      await tx.run(servantCypher.connectChurchAssistantAdmin, {
+        adminId: servant.id,
+        churchId: church.id,
+        jwt: context.jwt,
+      })
+
+      const historyLogRes = rearrangeCypherObject(
+        await tx.run(servantCypher.createHistoryLog, {
+          id: servant.id,
+          churchType,
+          historyRecord: `${servant.firstName} ${servant.lastName} became an Assistant Admin of ${church.name} ${churchType}`,
+        })
+      )
+      await tx.run(servantCypher.connectHistoryLog, {
+        churchId: church.id,
+        servantId: servant.id,
+        logId: historyLogRes.id,
+        jwt: context.jwt,
+      })
+    })
+  } catch (e: any) {
+    if (isClassifiedError(e)) {
+      throw e
+    }
+    throwToSentry('Error Adding Assistant Admin', e)
+  } finally {
+    await session.close()
+  }
+
+  await sendServantPromotionEmail(
+    servant.email,
+    servant.firstName,
+    servant.lastName,
+    churchType,
+    'Assistant Admin',
+    `${church.name} ${church.type ?? churchType}`,
+    texts.html.helpdesk
+  )
+
+  return parseForCache(servant, church, verb, servantLower)
+}
+
+/**
+ * RemoveAssistantAdmin: Remove a single Assistant Admin without disturbing co-admins.
+ * Permitted for parent-level admins or the church's Primary Admin.
+ */
+export const RemoveAssistantAdmin = async (
+  context: Context,
+  args: any,
+  parentPermittedRoles: Role[],
+  churchType: ChurchLevel
+) => {
+  const { verb, servantLower, churchLower, memberQuery } = formatting(
+    churchType,
+    'Admin'
+  )
+  const churchId = args[`${churchLower}Id`]
+  const { adminId } = args
+
+  await assertCanManageAssistants({
+    context,
+    parentPermittedRoles,
+    churchType,
+    churchLower,
+    churchId,
+    adminId,
+  })
+
+  const { church, servant } = await fetchChurchAndServant(
+    context,
+    memberQuery,
+    churchId,
+    adminId
+  )
+  if (!church?.id) {
+    throw badRequest(`${churchType} not found`)
+  }
+  if (!servant?.id) {
+    throw badRequest('Assistant Admin member not found')
+  }
+
+  const session = context.executionContext.session()
+  try {
+    await session.executeWrite(async (tx) => {
+      const stateRes = rearrangeCypherObject(
+        await tx.run(servantCypher.getChurchAdminState, {
+          churchId: church.id,
+        })
+      )
+      const { assistantAdminIds } = getAdminListsFromState(stateRes)
+
+      if (!assistantAdminIds.includes(servant.id)) {
+        throw badRequest(
+          'This member is not an Assistant Admin for this church'
+        )
+      }
+
+      await tx.run(servantCypher.disconnectChurchAssistantAdmin, {
+        adminId: servant.id,
+        churchId: church.id,
+        jwt: context.jwt,
+      })
+
+      const historyLogRes = rearrangeCypherObject(
+        await tx.run(servantCypher.createHistoryLog, {
+          id: servant.id,
+          churchType,
+          historyRecord: `${servant.firstName} ${servant.lastName} was removed as an Assistant Admin for ${church.name} ${churchType}`,
+        })
+      )
+      await tx.run(servantCypher.connectHistoryLog, {
+        churchId: church.id,
+        servantId: servant.id,
+        logId: historyLogRes.id,
+        jwt: context.jwt,
+      })
+    })
+  } catch (e: any) {
+    if (isClassifiedError(e)) {
+      throw e
+    }
+    throwToSentry('Error Removing Assistant Admin', e)
+  } finally {
+    await session.close()
+  }
+
+  if (servant.email) {
+    await sendServantRemovalEmail(
+      servant.email,
+      servant.firstName,
+      servant.lastName,
+      churchType,
+      'Assistant Admin',
+      churchInEmail(church)
+    )
+  }
+
+  return parseForCacheRemoval(servant, church, verb, servantLower)
+}
+
+/**
+ * PromoteAssistantAdmin: Promote an Assistant Admin to Primary Admin.
+ * Permitted ONLY for parent-level admins. Demotes any existing Primary to Assistant.
+ */
+export const PromoteAssistantAdmin = async (
+  context: Context,
+  args: any,
+  parentPermittedRoles: Role[],
+  churchType: ChurchLevel
+) => {
+  const { verb, servantLower, churchLower, memberQuery } = formatting(
+    churchType,
+    'Admin'
+  )
+  const churchId = args[`${churchLower}Id`]
+  const { adminId } = args
+
+  validateMutation({
+    permittedRoles: parentPermittedRoles,
+    context,
+    churchLower,
+    servantLower,
+    churchId,
+    servantId: adminId,
+  })
+
+  const { church, servant } = await fetchChurchAndServant(
+    context,
+    memberQuery,
+    churchId,
+    adminId
+  )
+  if (!church?.id) {
+    throw badRequest(`${churchType} not found`)
+  }
+  validateServant(servant)
+
+  const session = context.executionContext.session()
+  try {
+    await session.executeWrite(async (tx) => {
+      const stateRes = rearrangeCypherObject(
+        await tx.run(servantCypher.getChurchAdminState, {
+          churchId: church.id,
+        })
+      )
+      const { primaryAdminIds, assistantAdminIds } =
+        getAdminListsFromState(stateRes)
+
+      if (primaryAdminIds.includes(servant.id)) {
+        throw badRequest(
+          'This member is already the Primary Admin for this church'
+        )
+      }
+      if (!assistantAdminIds.includes(servant.id)) {
+        throw badRequest(
+          'This member is not an Assistant Admin for this church'
+        )
+      }
+
+      const promoteRes = rearrangeCypherObject(
+        await tx.run(servantCypher.promoteChurchAssistantAdmin, {
+          adminId: servant.id,
+          churchId: church.id,
+          jwt: context.jwt,
+        })
+      )
+
+      let historyRecord = `${servant.firstName} ${servant.lastName} was promoted to Primary Admin of ${church.name} ${churchType}`
+      if (promoteRes?.prevPrimaryId) {
+        historyRecord += ` (previous Primary Admin ${promoteRes.prevPrimaryFirstName} ${promoteRes.prevPrimaryLastName} is now an Assistant Admin)`
+      }
+
+      const historyLogRes = rearrangeCypherObject(
+        await tx.run(servantCypher.createHistoryLog, {
+          id: servant.id,
+          churchType,
+          historyRecord,
+        })
+      )
+      await tx.run(servantCypher.connectHistoryLog, {
+        churchId: church.id,
+        servantId: servant.id,
+        logId: historyLogRes.id,
+        jwt: context.jwt,
+      })
+    })
+  } catch (e: any) {
+    if (isClassifiedError(e)) {
+      throw e
+    }
+    throwToSentry('Error Promoting Assistant Admin', e)
+  } finally {
+    await session.close()
+  }
+
+  await sendServantPromotionEmail(
+    servant.email,
+    servant.firstName,
+    servant.lastName,
+    churchType,
+    'Admin',
+    `${church.name} ${church.type ?? churchType}`,
+    texts.html.helpdesk
+  )
+
+  return parseForCache(servant, church, verb, servantLower)
 }

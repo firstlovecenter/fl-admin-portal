@@ -27,11 +27,10 @@ const servantCypher = {
    MATCH (church {id: $churchId})
    WHERE church:Governorship OR church:Council OR church:Stream
    OR church:Campus OR church:Oversight OR church:Denomination
-   MATCH (church)<-[oldAdmin:IS_ADMIN_FOR]-(admin:Member)
+   MATCH (church)<-[oldAdmin:IS_ADMIN_FOR]-(admin:Member {id: $adminId})
    DELETE oldAdmin
-   
-   
-   RETURN admin.id AS id,  admin.firstName AS firstName, admin.lastName AS lastName
+
+   RETURN admin.id AS id, admin.firstName AS firstName, admin.lastName AS lastName
    `,
   disconnectChurchArrivalsAdmin: `
    MATCH (church {id: $churchId})
@@ -97,12 +96,83 @@ const servantCypher = {
    WHERE church:Bacenta OR church:Governorship OR church:Council OR church:Stream
    OR church:Campus OR church:Oversight OR church:Denomination
    MATCH (admin:Member {id:$adminId})
-   MERGE (admin)-[:IS_ADMIN_FOR]->(church)
+   MERGE (admin)-[r:IS_ADMIN_FOR]->(church)
+   SET r.isPrimary = true
 
    WITH church, admin
    OPTIONAL MATCH (church)<-[:HAS]-(higherChurch)
    
    RETURN church.id AS id, church.name AS name, higherChurch.id AS higherChurchId, higherChurch.name AS higherChurchName
+   `,
+
+  isPrimaryAdminOfChurch: `
+   OPTIONAL MATCH (caller:Active:Member {id: $userId})-[r:IS_ADMIN_FOR]->(church {id: $churchId})
+   WHERE (church:Governorship OR church:Council OR church:Stream
+   OR church:Campus OR church:Oversight)
+   AND coalesce(r.isPrimary, true) = true
+   RETURN count(r) > 0 AS isPrimaryAdmin
+   `,
+
+  getChurchAdminState: `
+   MATCH (church {id: $churchId})
+   WHERE church:Governorship OR church:Council OR church:Stream
+   OR church:Campus OR church:Oversight
+   OPTIONAL MATCH (church)<-[r:IS_ADMIN_FOR]-(a:Member)
+   RETURN
+     [id IN collect(DISTINCT CASE WHEN a IS NOT NULL AND coalesce(r.isPrimary, true) = true THEN a.id END) WHERE id IS NOT NULL] AS primaryAdminIds,
+     [id IN collect(DISTINCT CASE WHEN a IS NOT NULL AND r.isPrimary = false THEN a.id END) WHERE id IS NOT NULL] AS assistantAdminIds
+   `,
+
+  connectChurchAssistantAdmin: `
+   MATCH (church {id: $churchId})
+   WHERE church:Governorship OR church:Council OR church:Stream
+   OR church:Campus OR church:Oversight
+   MATCH (admin:Member {id: $adminId})
+   MERGE (admin)-[r:IS_ADMIN_FOR]->(church)
+   SET r.isPrimary = false
+
+   WITH church, admin
+   OPTIONAL MATCH (church)<-[:HAS]-(higherChurch)
+
+   RETURN church.id AS id, church.name AS name, higherChurch.id AS higherChurchId, higherChurch.name AS higherChurchName
+   `,
+
+  disconnectChurchAssistantAdmin: `
+   MATCH (church {id: $churchId})
+   WHERE church:Governorship OR church:Council OR church:Stream
+   OR church:Campus OR church:Oversight
+   MATCH (church)<-[oldAdmin:IS_ADMIN_FOR]-(admin:Member {id: $adminId})
+   WHERE oldAdmin.isPrimary = false
+   DELETE oldAdmin
+
+   RETURN admin.id AS id, admin.firstName AS firstName, admin.lastName AS lastName
+   `,
+
+  promoteChurchAssistantAdmin: `
+   MATCH (church {id: $churchId})
+   WHERE church:Governorship OR church:Council OR church:Stream
+   OR church:Campus OR church:Oversight
+   MATCH (admin:Member {id: $adminId})-[targetRel:IS_ADMIN_FOR]->(church)
+   WHERE targetRel.isPrimary = false
+
+   OPTIONAL MATCH (church)<-[prevRel:IS_ADMIN_FOR]-(prevPrimary:Member)
+   WHERE prevPrimary.id <> admin.id AND coalesce(prevRel.isPrimary, true) = true
+   SET prevRel.isPrimary = false
+   SET targetRel.isPrimary = true
+
+   WITH church, prevPrimary
+   OPTIONAL MATCH (church)<-[:HAS]-(higherChurch)
+
+   RETURN church.id AS id, church.name AS name, higherChurch.id AS higherChurchId, higherChurch.name AS higherChurchName,
+     prevPrimary.id AS prevPrimaryId, prevPrimary.firstName AS prevPrimaryFirstName, prevPrimary.lastName AS prevPrimaryLastName
+   `,
+
+  getChurchAllAdmins: `
+   MATCH (church {id: $churchId})
+   WHERE church:Governorship OR church:Council OR church:Stream
+   OR church:Campus OR church:Oversight
+   OPTIONAL MATCH (church)<-[:IS_ADMIN_FOR]-(admin:Member)
+   RETURN collect(DISTINCT admin.id) AS adminIds
    `,
 
   connectChurchArrivalsAdmin: `

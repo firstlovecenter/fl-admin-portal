@@ -1,6 +1,6 @@
 import { getHumanReadableDate } from '../utils/date-utils'
 import { Context } from '../utils/neo4j-types'
-import { Member } from '../utils/types'
+import { ChurchLevel, Member } from '../utils/types'
 import {
   badRequest,
   isAuth,
@@ -15,6 +15,7 @@ import {
   permitAdminArrivals,
 } from '../permissions'
 import { RemoveServant } from './make-remove-servants'
+import servantCypher from './servant-cypher'
 
 import {
   makeMemberInactive,
@@ -51,6 +52,62 @@ const alreadyClosedError = async (session: any, bacentaId: string) => {
   return closedCheck.name !== undefined
     ? badRequest(`${closedCheck.name} Bacenta has already been closed down.`)
     : null
+}
+
+const removeAllChurchAdmins = async (params: {
+  context: Context
+  session: any
+  churchId: string
+  churchType: ChurchLevel
+  parentLevel: ChurchLevel
+  fallbackAdminId?: string
+}) => {
+  const {
+    context,
+    session,
+    churchId,
+    churchType,
+    parentLevel,
+    fallbackAdminId,
+  } = params
+  const res = rearrangeCypherObject(
+    await session.executeRead((tx: any) =>
+      tx.run(servantCypher.getChurchAllAdmins, { churchId })
+    )
+  )
+  const dbAdminIds: string[] = Array.isArray(res?.adminIds) ? res.adminIds : []
+  const allAdminIds = Array.from(
+    new Set([...dbAdminIds, ...(fallbackAdminId ? [fallbackAdminId] : [])])
+  )
+  const churchKey = `${churchType.toLowerCase()}Id`
+
+  await Promise.all(
+    allAdminIds.flatMap((adminId) => {
+      const tasks: Promise<unknown>[] = [
+        RemoveServant(
+          context,
+          { [churchKey]: churchId, adminId },
+          permitAdmin(parentLevel),
+          churchType,
+          'Admin',
+          true
+        ),
+      ]
+      if (churchType === 'Stream') {
+        tasks.push(
+          RemoveServant(
+            context,
+            { streamId: churchId, tellerId: adminId },
+            permitAdmin('Stream'),
+            'Stream',
+            'Teller',
+            true
+          )
+        )
+      }
+      return tasks
+    })
+  )
 }
 
 const directoryMutation = {
@@ -557,8 +614,7 @@ const directoryMutation = {
         )
       }
 
-      // Remove Governorship Leader and Admin (a phantom governorship may have
-      // neither — skip whichever was not supplied)
+      // Remove Governorship Leader and all Admins (Primary + Assistants)
       await Promise.all([
         args.leaderId
           ? RemoveServant(
@@ -570,15 +626,14 @@ const directoryMutation = {
               true
             )
           : null,
-        args.adminId
-          ? RemoveServant(
-              context,
-              args,
-              permitAdmin('Council'),
-              'Governorship',
-              'Admin'
-            )
-          : null,
+        removeAllChurchAdmins({
+          context,
+          session: sessionTwo,
+          churchId: args.governorshipId,
+          churchType: 'Governorship',
+          parentLevel: 'Council',
+          fallbackAdminId: args.adminId,
+        }),
       ])
 
       const closeGovernorshipResponse = await session.executeWrite((tx) =>
@@ -647,8 +702,7 @@ const directoryMutation = {
         )
       }
 
-      // Remove Council Leader and Admin (a phantom council may have neither —
-      // skip whichever was not supplied)
+      // Remove Council Leader and all Admins (Primary + Assistants)
       await Promise.all([
         args.leaderId
           ? RemoveServant(
@@ -660,15 +714,14 @@ const directoryMutation = {
               true
             )
           : null,
-        args.adminId
-          ? RemoveServant(
-              context,
-              args,
-              permitAdmin('Stream'),
-              'Council',
-              'Admin'
-            )
-          : null,
+        removeAllChurchAdmins({
+          context,
+          session: sessionTwo,
+          churchId: args.councilId,
+          churchType: 'Council',
+          parentLevel: 'Stream',
+          fallbackAdminId: args.adminId,
+        }),
       ])
 
       const closeCouncilResponse = await session.executeWrite((tx) =>
@@ -741,8 +794,7 @@ const directoryMutation = {
         )
       }
 
-      // Remove Stream Leader and Admin (a phantom stream may have neither —
-      // skip whichever was not supplied)
+      // Remove Stream Leader and all Admins (Primary + Assistants + mirrored Tellers)
       await Promise.all([
         args.leaderId
           ? RemoveServant(
@@ -754,15 +806,14 @@ const directoryMutation = {
               true
             )
           : null,
-        args.adminId
-          ? RemoveServant(
-              context,
-              args,
-              permitAdmin('Campus'),
-              'Stream',
-              'Admin'
-            )
-          : null,
+        removeAllChurchAdmins({
+          context,
+          session: sessionTwo,
+          churchId: args.streamId,
+          churchType: 'Stream',
+          parentLevel: 'Campus',
+          fallbackAdminId: args.adminId,
+        }),
       ])
 
       const closeStreamResponse = await session.executeWrite((tx) =>
@@ -829,8 +880,7 @@ const directoryMutation = {
         )
       }
 
-      // Remove Campus Leader and Admin (a phantom campus may have neither —
-      // skip whichever was not supplied)
+      // Remove Campus Leader and all Admins (Primary + Assistants)
       await Promise.all([
         args.leaderId
           ? RemoveServant(
@@ -842,15 +892,14 @@ const directoryMutation = {
               true
             )
           : null,
-        args.adminId
-          ? RemoveServant(
-              context,
-              args,
-              permitAdmin('Oversight'),
-              'Campus',
-              'Admin'
-            )
-          : null,
+        removeAllChurchAdmins({
+          context,
+          session: sessionTwo,
+          churchId: args.campusId,
+          churchType: 'Campus',
+          parentLevel: 'Oversight',
+          fallbackAdminId: args.adminId,
+        }),
       ])
 
       const closeCampusResponse = await session.executeWrite((tx) =>
@@ -917,8 +966,7 @@ const directoryMutation = {
         )
       }
 
-      // Remove Oversight Leader and Admin (a phantom oversight may have
-      // neither — skip whichever was not supplied)
+      // Remove Oversight Leader and all Admins (Primary + Assistants)
       await Promise.all([
         args.leaderId
           ? RemoveServant(
@@ -930,15 +978,14 @@ const directoryMutation = {
               true
             )
           : null,
-        args.adminId
-          ? RemoveServant(
-              context,
-              args,
-              permitAdmin('Denomination'),
-              'Oversight',
-              'Admin'
-            )
-          : null,
+        removeAllChurchAdmins({
+          context,
+          session: sessionTwo,
+          churchId: args.oversightId,
+          churchType: 'Oversight',
+          parentLevel: 'Denomination',
+          fallbackAdminId: args.adminId,
+        }),
       ])
 
       const closeOversightResponse = await session.executeWrite((tx) =>

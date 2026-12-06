@@ -85,6 +85,7 @@ const DetailsStream = () => {
         leaderTitle={t('directory.leaderTitle.streamLeader')}
         leader={stream?.leader}
         admin={stream?.admin}
+        assistantAdmins={stream?.assistantAdmins}
         churchId={streamId}
         churchType={stream?.__typename}
         details={details}

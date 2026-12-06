@@ -572,6 +572,11 @@ const DisplayAllGovernorships = () => {
                                     'directory.displayChurchDetails.admin'
                                   ),
                                 })}
+                              {council?.assistantAdmins?.length > 0 && (
+                                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                  (+{council.assistantAdmins.length})
+                                </span>
+                              )}
                             </p>
                           </div>
                         </Link>

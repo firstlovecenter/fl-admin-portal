@@ -1109,3 +1109,128 @@ describe('SYN-290 — SetMemberStickyNote: scope-gated custom resolver', () => {
     expect(field).not.toContain('allowedChurchIds')
   })
 })
+
+describe('Multi-admin CloseDown cleanup', () => {
+  it('CloseDownGovernorship removes every admin returned by getChurchAllAdmins', async () => {
+    mockSession.executeRead = jest
+      .fn()
+      .mockResolvedValueOnce(
+        mockQueryResult({
+          name: 'Test Gov',
+          bacentaCount: { toNumber: () => 0, toString: () => '0' },
+        })
+      )
+      .mockResolvedValueOnce(
+        mockQueryResult({
+          lastService: { properties: { bankingSlip: 'slip_1' } },
+        })
+      )
+      .mockResolvedValueOnce(
+        mockQueryResult({
+          adminIds: ['admin_primary', 'admin_asst_1', 'admin_asst_2'],
+        })
+      )
+    mockSession.executeWrite = jest
+      .fn()
+      .mockResolvedValueOnce(
+        mockQueryResult({ council: { id: 'council_1', name: 'Test Council' } })
+      )
+
+    await directoryMutation.CloseDownGovernorship(
+      null,
+      { governorshipId: 'gov_1', leaderId: 'leader_1' },
+      context
+    )
+
+    expect(RemoveServant).toHaveBeenCalledWith(
+      context,
+      { governorshipId: 'gov_1', adminId: 'admin_primary' },
+      expect.any(Array),
+      'Governorship',
+      'Admin',
+      true
+    )
+    expect(RemoveServant).toHaveBeenCalledWith(
+      context,
+      { governorshipId: 'gov_1', adminId: 'admin_asst_1' },
+      expect.any(Array),
+      'Governorship',
+      'Admin',
+      true
+    )
+    expect(RemoveServant).toHaveBeenCalledWith(
+      context,
+      { governorshipId: 'gov_1', adminId: 'admin_asst_2' },
+      expect.any(Array),
+      'Governorship',
+      'Admin',
+      true
+    )
+  })
+
+  it('CloseDownStream removes every admin AND their mirrored Stream Teller edges', async () => {
+    mockSession.executeRead = jest
+      .fn()
+      .mockResolvedValueOnce(
+        mockQueryResult({
+          name: 'Test Stream',
+          councilCount: { toNumber: () => 0, toString: () => '0' },
+          ministryCount: { toNumber: () => 0, toString: () => '0' },
+        })
+      )
+      .mockResolvedValueOnce(
+        mockQueryResult({
+          lastService: { properties: { bankingSlip: 'slip_1' } },
+        })
+      )
+      .mockResolvedValueOnce(
+        mockQueryResult({
+          adminIds: ['stream_admin_1', 'stream_admin_2'],
+        })
+      )
+    mockSession.executeWrite = jest
+      .fn()
+      .mockResolvedValueOnce(
+        mockQueryResult({ campus: { id: 'campus_1', name: 'Test Campus' } })
+      )
+
+    await directoryMutation.CloseDownStream(
+      null,
+      { streamId: 'stream_1', leaderId: 'leader_1' },
+      context
+    )
+
+    expect(RemoveServant).toHaveBeenCalledWith(
+      context,
+      { streamId: 'stream_1', adminId: 'stream_admin_1' },
+      expect.any(Array),
+      'Stream',
+      'Admin',
+      true
+    )
+    expect(RemoveServant).toHaveBeenCalledWith(
+      context,
+      { streamId: 'stream_1', tellerId: 'stream_admin_1' },
+      expect.any(Array),
+      'Stream',
+      'Teller',
+      true
+    )
+    expect(RemoveServant).toHaveBeenCalledWith(
+      context,
+      { streamId: 'stream_1', adminId: 'stream_admin_2' },
+      expect.any(Array),
+      'Stream',
+      'Admin',
+      true
+    )
+    expect(RemoveServant).toHaveBeenCalledWith(
+      context,
+      { streamId: 'stream_1', tellerId: 'stream_admin_2' },
+      expect.any(Array),
+      'Stream',
+      'Teller',
+      true
+    )
+  })
+})

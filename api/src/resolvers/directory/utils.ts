@@ -1,4 +1,6 @@
 import {
+  badRequest,
+  isClassifiedError,
   nextHigherChurch,
   rearrangeCypherObject,
   throwToSentry,
@@ -190,6 +192,25 @@ export const makeServantCypher = async ({
     // with a :LEADS leader but no CURRENT_HISTORY — invisible to the aggregation
     // Lambdas and recordService (the SYN-153 orphan failure mode).
     await session.executeWrite(async (tx) => {
+      if (servantType === 'Admin') {
+        const stateRes = rearrangeCypherObject(
+          await tx.run(servantCypher.getChurchAdminState, {
+            churchId: church.id,
+          })
+        )
+        const primaryAdminIds: string[] = stateRes?.primaryAdminIds ?? []
+        if (primaryAdminIds.includes(servant.id)) {
+          throw badRequest(
+            'This member is already the Primary Admin for this church'
+          )
+        }
+        if (primaryAdminIds.length > 0) {
+          throw badRequest(
+            'This church already has a Primary Admin. Remove or replace the current Primary Admin first.'
+          )
+        }
+      }
+
       // 1. Connect leader to church (returns the higher church name used to
       //    build the history record string).
       const connectedChurchRes = rearrangeCypherObject(
@@ -248,6 +269,9 @@ export const makeServantCypher = async ({
       }
     })
   } catch (e: any) {
+    if (isClassifiedError(e)) {
+      throw e
+    }
     throwToSentry(`Error Making Servant${servantType}`, e)
   } finally {
     await session.close()

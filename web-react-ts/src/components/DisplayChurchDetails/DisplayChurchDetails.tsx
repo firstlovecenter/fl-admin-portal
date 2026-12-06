@@ -1,5 +1,3 @@
-import { useMutation } from '@apollo/client'
-import { Form, Formik, FormikHelpers } from 'formik'
 import RoleView from 'auth/RoleView'
 import useAuth from 'auth/useAuth'
 import { Button } from 'components/ui/button'
@@ -7,7 +5,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from 'components/ui/dialog'
@@ -23,7 +20,7 @@ import {
   Role,
   VacationStatusOptions,
 } from 'global-types'
-import { alertSuccess, directoryLock, throwToSentry } from 'global-utils'
+import { directoryLock } from 'global-utils'
 import useModal from 'hooks/useModal'
 import { ArrowRightLeft, ChevronRight, MapPin, Pencil, PencilLine, XCircle } from 'lucide-react'
 import TransferChurchSheet, { TransferableLevel } from 'components/directory/TransferChurchSheet'
@@ -38,17 +35,10 @@ import {
 import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import SearchMember from 'components/formik/SearchMember'
-import SubmitButton from 'components/formik/SubmitButton'
-import * as Yup from 'yup'
 import Breadcrumb, { BreadcrumbType } from './Breadcrumb'
-import {
-  MAKE_CAMPUS_ADMIN,
-  MAKE_COUNCIL_ADMIN,
-  MAKE_GOVERNORSHIP_ADMIN,
-  MAKE_OVERSIGHT_ADMIN,
-  MAKE_STREAM_ADMIN,
-} from './AdminMutations'
+import ManageAdminsDialog, {
+  isMultiAdminChurchLevel,
+} from './ManageAdminsDialog'
 import EditButton from 'components/buttons/EditButton'
 import CloseDownBacentaButton from 'components/buttons/CloseDownBacentaButton'
 import {
@@ -66,7 +56,6 @@ import Timeline, { TimelineElement } from 'components/Timeline/Timeline'
 import ViewAll from 'components/buttons/ViewAll'
 import ChurchButton from 'components/buttons/ChurchButton/ChurchButton'
 import ChurchRow from 'components/buttons/ChurchButton/ChurchRow'
-import { displayError, isPermissionError } from 'utils/errorHandler'
 
 type DisplayChurchDetailsProps = {
   details: DetailsArray
@@ -76,6 +65,7 @@ type DisplayChurchDetailsProps = {
   leaderTitle: string
   leader: MemberWithoutBioData
   admin?: MemberWithoutBioData
+  assistantAdmins?: MemberWithoutBioData[]
   deputyLeader?: MemberWithoutBioData
   churchId: string
   churchType: ChurchLevel
@@ -93,11 +83,6 @@ type DisplayChurchDetailsProps = {
   }
   last3Weeks?: Last3WeeksCardProps['last3Weeks']
   parentChurchId?: string
-}
-
-type FormOptions = {
-  adminName: string
-  adminSelect: string
 }
 
 const DisplayChurchDetails = (props: DisplayChurchDetailsProps) => {
@@ -146,107 +131,15 @@ const DisplayChurchDetails = (props: DisplayChurchDetailsProps) => {
   const transferableLevels: ChurchLevel[] = ['Bacenta', 'Governorship', 'Council', 'Stream']
   const isTransferable =
     transferableLevels.includes(props.churchType) && !!props.parentChurchId
-  const { governorshipId, councilId, streamId, campusId, clickCard } =
-    useContext(ChurchContext)
+  const { clickCard } = useContext(ChurchContext)
 
-  const [MakeGovernorshipAdmin] = useMutation(MAKE_GOVERNORSHIP_ADMIN)
-  const [MakeCouncilAdmin] = useMutation(MAKE_COUNCIL_ADMIN)
-  const [MakeStreamAdmin] = useMutation(MAKE_STREAM_ADMIN)
-  const [MakeCampusAdmin] = useMutation(MAKE_CAMPUS_ADMIN)
-  const [MakeOversightAdmin] = useMutation(MAKE_OVERSIGHT_ADMIN)
-
-  const initialValues: FormOptions = {
-    adminName: props.admin
-      ? `${props.admin?.firstName} ${props.admin?.lastName}`
-      : '',
-    adminSelect: props.admin?.id ?? '',
-  }
-  const validationSchema = Yup.object({
-    adminSelect: Yup.string().required(
-      t('directory.displayChurchDetails.adminRequired')
-    ),
-  })
-
-  const onSubmit = async (
-    values: FormOptions,
-    onSubmitProps: FormikHelpers<FormOptions>
-  ) => {
-    if (initialValues.adminSelect === values.adminSelect) return
-
-    const adminChangedSuccessMessage = t(
-      'directory.displayChurchDetails.adminChangedSuccess',
-      { churchType: t(`shared.churchLevel.${props.churchType}`) }
-    )
-
-    try {
-      if (props.churchType === 'Oversight') {
-        await MakeOversightAdmin({
-          variables: {
-            oversightId: props.churchId,
-            newAdminId: values.adminSelect,
-            oldAdminId: initialValues.adminSelect || 'no-old-admin',
-          },
-        })
-        alertSuccess(adminChangedSuccessMessage)
-      }
-
-      if (props.churchType === 'Campus') {
-        await MakeCampusAdmin({
-          variables: {
-            campusId: campusId,
-            newAdminId: values.adminSelect,
-            oldAdminId: initialValues.adminSelect || 'no-old-admin',
-          },
-        })
-        alertSuccess(adminChangedSuccessMessage)
-      }
-
-      if (props.churchType === 'Stream') {
-        await MakeStreamAdmin({
-          variables: {
-            streamId: streamId,
-            newAdminId: values.adminSelect,
-            oldAdminId: initialValues.adminSelect || 'no-old-admin',
-          },
-        })
-        alertSuccess(adminChangedSuccessMessage)
-      }
-
-      if (props.churchType === 'Council') {
-        await MakeCouncilAdmin({
-          variables: {
-            councilId: councilId,
-            newAdminId: values.adminSelect,
-            oldAdminId: initialValues.adminSelect || 'no-old-admin',
-          },
-        })
-        alertSuccess(adminChangedSuccessMessage)
-      }
-
-      if (props.churchType === 'Governorship') {
-        await MakeGovernorshipAdmin({
-          variables: {
-            governorshipId: governorshipId,
-            newAdminId: values.adminSelect,
-            oldAdminId: initialValues.adminSelect || 'no-old-admin',
-          },
-        })
-        alertSuccess(adminChangedSuccessMessage)
-      }
-    } catch (e) {
-      if (!isPermissionError(e)) {
-        throwToSentry('Error changing admin', e)
-      }
-      displayError(
-        t('directory.displayChurchDetails.changeAdminErrorToast'),
-        e
-      )
-    } finally {
-      onSubmitProps.setSubmitting(false)
-      onSubmitProps.resetForm()
-      handleClose()
-    }
-  }
+  const assistantAdmins = props.assistantAdmins ?? []
+  const isMultiAdmin = isMultiAdminChurchLevel(props.churchType)
+  const canManagePrimary = roles.length > 0 && isAuthorised(roles)
+  const isPrimaryAdmin =
+    isMultiAdmin &&
+    Boolean(props.admin?.id && currentUser?.id && props.admin.id === currentUser.id)
+  const canManageAssistants = isMultiAdmin && (canManagePrimary || isPrimaryAdmin)
 
   const adminInitials = props.admin
     ? `${props.admin?.firstName?.[0] ?? ''}${props.admin?.lastName?.[0] ?? ''}`
@@ -257,44 +150,84 @@ const DisplayChurchDetails = (props: DisplayChurchDetailsProps) => {
       <div>
         <LeaderAvatar leader={props.leader} leaderTitle={props.leaderTitle} />
 
-        {needsAdmin && (props.admin || roles.length > 0) && (
-          <div className="flex items-center gap-2 -mt-2">
-            {props.admin && (
-              <Link
-                to="/member/displaydetails"
-                onClick={() => clickCard(props.admin)}
-                className="flex min-h-11 min-w-0 items-center gap-2 no-underline transition-opacity hover:opacity-80"
-              >
-                <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  {t('directory.displayChurchDetails.admin')}
-                </span>
-                <Avatar className="h-6 w-6 shrink-0">
-                  <AvatarImage
-                    src={props.admin.pictureUrl}
-                    alt={`${props.admin.firstName} ${props.admin.lastName}`}
-                  />
-                  <AvatarFallback className="bg-muted text-[10px] font-medium text-muted-foreground">
-                    {adminInitials}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="truncate text-xs font-medium text-foreground">
-                  {props.admin.firstName} {props.admin.lastName}
-                </span>
-              </Link>
+        {needsAdmin && (props.admin || assistantAdmins.length > 0 || canManageAssistants) && (
+          <div className="space-y-1 -mt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {props.admin && (
+                <Link
+                  to="/member/displaydetails"
+                  onClick={() => clickCard(props.admin)}
+                  className="flex min-h-11 min-w-0 items-center gap-2 no-underline transition-opacity hover:opacity-80"
+                >
+                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {assistantAdmins.length > 0
+                      ? t('directory.displayChurchDetails.primaryAdmin')
+                      : t('directory.displayChurchDetails.admin')}
+                  </span>
+                  <Avatar className="h-6 w-6 shrink-0">
+                    <AvatarImage
+                      src={props.admin.pictureUrl}
+                      alt={`${props.admin.firstName} ${props.admin.lastName}`}
+                    />
+                    <AvatarFallback className="bg-muted text-[10px] font-medium text-muted-foreground">
+                      {adminInitials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="truncate text-xs font-medium text-foreground">
+                    {props.admin.firstName} {props.admin.lastName}
+                  </span>
+                </Link>
+              )}
+              {canManageAssistants && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 gap-1 px-2.5 text-xs"
+                  onClick={handleShow}
+                >
+                  <Pencil className="h-3 w-3" />
+                  {props.admin || assistantAdmins.length > 0
+                    ? t('directory.displayChurchDetails.manageAdmins')
+                    : t('directory.displayChurchDetails.addAdmin')}
+                </Button>
+              )}
+            </div>
+
+            {assistantAdmins.length > 0 && (
+              <div className="space-y-0.5 pl-1">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                  {t('directory.displayChurchDetails.assistantAdmins')}
+                </p>
+                <div className="flex flex-col">
+                  {assistantAdmins.map((assistant) => {
+                    const initials = `${assistant.firstName?.[0] ?? ''}${
+                      assistant.lastName?.[0] ?? ''
+                    }`
+                    return (
+                      <Link
+                        key={assistant.id}
+                        to="/member/displaydetails"
+                        onClick={() => clickCard(assistant)}
+                        className="flex min-h-11 min-w-0 items-center gap-2 no-underline transition-opacity hover:opacity-80"
+                      >
+                        <Avatar className="h-6 w-6 shrink-0">
+                          <AvatarImage
+                            src={assistant.pictureUrl}
+                            alt={`${assistant.firstName} ${assistant.lastName}`}
+                          />
+                          <AvatarFallback className="bg-muted text-[10px] font-medium text-muted-foreground">
+                            {initials}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="truncate text-xs font-medium text-foreground">
+                          {assistant.firstName} {assistant.lastName}
+                        </span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
             )}
-            <RoleView roles={roles}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 gap-1 px-2 text-xs"
-                onClick={handleShow}
-              >
-                <Pencil className="h-3 w-3" />
-                {props.admin
-                  ? t('directory.displayChurchDetails.change')
-                  : t('directory.displayChurchDetails.addAdmin')}
-              </Button>
-            </RoleView>
           </div>
         )}
       </div>
@@ -548,46 +481,19 @@ const DisplayChurchDetails = (props: DisplayChurchDetailsProps) => {
         </Dialog>
       )}
 
-      {/* Change Admin Dialog */}
-      <Dialog open={show} onOpenChange={(open) => !open && handleClose()}>
-        <DialogContent>
-          <Formik
-            initialValues={initialValues}
-            validationSchema={validationSchema}
-            onSubmit={onSubmit}
-          >
-            {(formik) => (
-              <Form>
-                <DialogHeader>
-                  <DialogTitle>
-                    {t('directory.displayChurchDetails.changeAdminDialogTitle', {
-                      churchType: t(`shared.churchLevel.${props.churchType}`),
-                    })}
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="py-4">
-                  <SearchMember
-                    name="adminSelect"
-                    initialValue={initialValues?.adminName}
-                    placeholder={t(
-                      'directory.displayChurchDetails.selectAnAdmin'
-                    )}
-                    setFieldValue={formik.setFieldValue}
-                    aria-describedby="Member Search"
-                    error={formik.errors.adminSelect}
-                  />
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" type="button" onClick={handleClose}>
-                    {t('directory.common.close')}
-                  </Button>
-                  <SubmitButton formik={formik} />
-                </DialogFooter>
-              </Form>
-            )}
-          </Formik>
-        </DialogContent>
-      </Dialog>
+      {/* Manage Admins Dialog */}
+      {isMultiAdmin && canManageAssistants && (
+        <ManageAdminsDialog
+          open={show}
+          onClose={handleClose}
+          churchId={props.churchId}
+          churchType={props.churchType as Parameters<typeof ManageAdminsDialog>[0]['churchType']}
+          admin={props.admin}
+          assistantAdmins={assistantAdmins}
+          canManagePrimary={canManagePrimary}
+          canManageAssistants={canManageAssistants}
+        />
+      )}
 
       <div className="max-w-6xl mx-auto px-4 lg:px-6 py-5 lg:py-8">
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[320px_1fr] lg:gap-8 lg:items-start">
