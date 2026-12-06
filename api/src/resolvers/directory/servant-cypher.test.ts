@@ -122,5 +122,12 @@ describe('servant-cypher (SYN-226)', () => {
       )
       expect(servantCypher.getChurchAllAdmins.trim()).toMatch(/AS adminIds$/)
     })
+
+    it('lockChurchAdminState mutates adminLockVersion and ends with RETURN', () => {
+      expect(servantCypher.lockChurchAdminState).toContain(
+        'SET church.adminLockVersion = coalesce(church.adminLockVersion, 0) + 1'
+      )
+      expect(servantCypher.lockChurchAdminState.trim()).toMatch(/AS id$/)
+    })
   })
 })

@@ -24,18 +24,22 @@ vi.mock('global-utils', async (importOriginal) => {
 vi.mock('components/formik/SearchMember', () => ({
   default: ({
     name,
+    label,
     placeholder,
     setFieldValue,
     error,
   }: {
     name: string
+    label?: string
     placeholder?: string
     setFieldValue: (field: string, value: string) => void
     error?: string
   }) => (
     <div>
+      {label && <label htmlFor={name}>{label}</label>}
       <input
-        aria-label={name}
+        id={name}
+        aria-label={label ?? name}
         placeholder={placeholder}
         onChange={(e) => setFieldValue(name, e.target.value)}
       />
@@ -146,7 +150,7 @@ describe('ManageAdminsDialog', () => {
       </MockedProvider>
     )
 
-    fireEvent.change(screen.getByLabelText('assistantAdminId'), {
+    fireEvent.change(screen.getByLabelText('Assistant Admin'), {
       target: { value: 'asst-1' },
     })
     fireEvent.click(
@@ -265,7 +269,7 @@ describe('ManageAdminsDialog', () => {
     )
 
     // Add Assistant
-    fireEvent.change(screen.getByLabelText('assistantAdminId'), {
+    fireEvent.change(screen.getByLabelText('Assistant Admin'), {
       target: { value: 'new-asst' },
     })
     fireEvent.click(
@@ -287,5 +291,68 @@ describe('ManageAdminsDialog', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Remove$/i })[0])
     fireEvent.click(screen.getByRole('button', { name: /Confirm Remove/i }))
     await waitFor(() => expect(removedPrimary).toBe(true))
+  })
+
+  it('renders accessible labels on Primary and Assistant search inputs and resets confirm state on Close button', () => {
+    const onClose = vi.fn()
+    const { rerender } = render(
+      <MockedProvider mocks={[]}>
+        <ManageAdminsDialog
+          open
+          onClose={onClose}
+          churchId="gov-1"
+          churchType="Governorship"
+          admin={primary}
+          assistantAdmins={[assistant1]}
+          canManagePrimary
+          canManageAssistants
+        />
+      </MockedProvider>
+    )
+
+    expect(screen.getByLabelText('Primary Admin')).toBeInTheDocument()
+    expect(screen.getByLabelText('Assistant Admin')).toBeInTheDocument()
+
+    // Trigger Remove confirmation, then close via footer Close button
+    fireEvent.click(screen.getAllByRole('button', { name: /^Remove$/i })[0])
+    expect(
+      screen.getByRole('button', { name: /Confirm Remove/i })
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Close$/i })[0])
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <MockedProvider mocks={[]}>
+        <ManageAdminsDialog
+          open={false}
+          onClose={onClose}
+          churchId="gov-1"
+          churchType="Governorship"
+          admin={primary}
+          assistantAdmins={[assistant1]}
+          canManagePrimary
+          canManageAssistants
+        />
+      </MockedProvider>
+    )
+    rerender(
+      <MockedProvider mocks={[]}>
+        <ManageAdminsDialog
+          open
+          onClose={onClose}
+          churchId="gov-1"
+          churchType="Governorship"
+          admin={primary}
+          assistantAdmins={[assistant1]}
+          canManagePrimary
+          canManageAssistants
+        />
+      </MockedProvider>
+    )
+
+    expect(
+      screen.queryByRole('button', { name: /Confirm Remove/i })
+    ).not.toBeInTheDocument()
   })
 })

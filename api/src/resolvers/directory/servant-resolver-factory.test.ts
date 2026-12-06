@@ -292,6 +292,9 @@ describe('Multi-admin assistant mutation routing & Stream Teller mirroring', () 
   ] as const)(
     'routes Add/Remove/Promote%sAssistantAdmin to their handlers with permitAdmin(%s)',
     async (level, parentLevel) => {
+      const expectedMirror =
+        level === 'Stream' ? [{ mirrorStreamTeller: true }] : []
+
       await servantResolvers[`Add${level}AssistantAdmin`](
         null,
         mockArgs,
@@ -301,7 +304,8 @@ describe('Multi-admin assistant mutation routing & Stream Teller mirroring', () 
         mockContext,
         mockArgs,
         permitAdmin(parentLevel),
-        level
+        level,
+        ...expectedMirror
       )
 
       await servantResolvers[`Remove${level}AssistantAdmin`](
@@ -313,7 +317,8 @@ describe('Multi-admin assistant mutation routing & Stream Teller mirroring', () 
         mockContext,
         mockArgs,
         permitAdmin(parentLevel),
-        level
+        level,
+        ...expectedMirror
       )
 
       await servantResolvers[`Promote${level}AssistantAdmin`](
@@ -330,7 +335,7 @@ describe('Multi-admin assistant mutation routing & Stream Teller mirroring', () 
     }
   )
 
-  it('mirrors AddStreamAssistantAdmin onto Stream Teller via MakeServant', async () => {
+  it('mirrors AddStreamAssistantAdmin onto Stream Teller inside AddAssistantAdmin', async () => {
     const streamArgs = { streamId: 'stream_1', adminId: 'member_1' } as unknown as Member
     await servantResolvers['AddStreamAssistantAdmin'](
       null,
@@ -338,18 +343,18 @@ describe('Multi-admin assistant mutation routing & Stream Teller mirroring', () 
       mockContext
     )
 
-    expect(AddAssistantAdmin).toHaveBeenCalledTimes(1)
-    expect(MakeServant).toHaveBeenCalledWith(
+    expect(AddAssistantAdmin).toHaveBeenCalledWith(
       mockContext,
-      { streamId: 'stream_1', tellerId: 'member_1' },
-      permitAdmin('Stream'),
+      streamArgs,
+      permitAdmin('Campus'),
       'Stream',
-      'Teller'
+      { mirrorStreamTeller: true }
     )
+    expect(MakeServant).not.toHaveBeenCalled()
     expect(RemoveServant).not.toHaveBeenCalled()
   })
 
-  it('mirrors RemoveStreamAssistantAdmin onto Stream Teller via RemoveServant', async () => {
+  it('mirrors RemoveStreamAssistantAdmin onto Stream Teller inside RemoveAssistantAdmin', async () => {
     const streamArgs = { streamId: 'stream_1', adminId: 'member_1' } as unknown as Member
     await servantResolvers['RemoveStreamAssistantAdmin'](
       null,
@@ -357,15 +362,39 @@ describe('Multi-admin assistant mutation routing & Stream Teller mirroring', () 
       mockContext
     )
 
-    expect(RemoveAssistantAdmin).toHaveBeenCalledTimes(1)
-    expect(RemoveServant).toHaveBeenCalledWith(
+    expect(RemoveAssistantAdmin).toHaveBeenCalledWith(
       mockContext,
-      { streamId: 'stream_1', tellerId: 'member_1' },
-      permitAdmin('Stream'),
+      streamArgs,
+      permitAdmin('Campus'),
       'Stream',
-      'Teller'
+      { mirrorStreamTeller: true }
     )
     expect(MakeServant).not.toHaveBeenCalled()
+    expect(RemoveServant).not.toHaveBeenCalled()
+  })
+
+  it('mirrors MakeStreamAdmin and RemoveStreamAdmin onto Stream Teller inside MakeServant / RemoveServant', async () => {
+    const streamArgs = { streamId: 'stream_1', adminId: 'member_1' } as unknown as Member
+    await servantResolvers['MakeStreamAdmin'](null, streamArgs, mockContext)
+    expect(MakeServant).toHaveBeenCalledWith(
+      mockContext,
+      streamArgs,
+      permitAdmin('Campus'),
+      'Stream',
+      'Admin',
+      { mirrorStreamTeller: true }
+    )
+
+    await servantResolvers['RemoveStreamAdmin'](null, streamArgs, mockContext)
+    expect(RemoveServant).toHaveBeenCalledWith(
+      mockContext,
+      streamArgs,
+      permitAdmin('Campus'),
+      'Stream',
+      'Admin',
+      undefined,
+      { mirrorStreamTeller: true }
+    )
   })
 
   it('does NOT mirror PromoteStreamAssistantAdmin onto Stream Teller', async () => {

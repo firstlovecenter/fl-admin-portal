@@ -175,6 +175,14 @@ const servantCypher = {
    RETURN collect(DISTINCT admin.id) AS adminIds
    `,
 
+  lockChurchAdminState: `
+   MATCH (church {id: $churchId})
+   WHERE church:Governorship OR church:Council OR church:Stream
+   OR church:Campus OR church:Oversight
+   SET church.adminLockVersion = coalesce(church.adminLockVersion, 0) + 1
+   RETURN church.id AS id
+   `,
+
   connectChurchArrivalsAdmin: `
    MATCH (church {id:$churchId})<-[:HAS]-(higherChurch)
    WHERE church:Governorship OR church:Council OR church:Stream OR church:Campus

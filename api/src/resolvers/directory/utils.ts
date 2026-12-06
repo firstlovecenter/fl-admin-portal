@@ -113,6 +113,7 @@ type MakeRemoveServantArgs = {
   church: { id: string; name: string }
   args?: { leaderId: string }
   oldServant?: MemberWithoutBioData
+  mirrorStreamTeller?: boolean
 }
 
 export const removeServantCypher = async ({
@@ -121,6 +122,7 @@ export const removeServantCypher = async ({
   servantType,
   servant,
   church,
+  mirrorStreamTeller,
 }: MakeRemoveServantArgs) => {
   const terms = formatting(churchType, servantType)
   const { servantLower } = terms
@@ -132,41 +134,51 @@ export const removeServantCypher = async ({
       return
     }
 
-    // Disconnect him from the Church
-    await session.executeWrite((tx) =>
-      tx.run(servantCypher[`disconnectChurch${servantType}`], {
+    await session.executeWrite(async (tx) => {
+      if (servantType === 'Admin') {
+        await tx.run(servantCypher.lockChurchAdminState, {
+          churchId: church.id,
+        })
+      }
+
+      // Disconnect him from the Church
+      await tx.run(servantCypher[`disconnectChurch${servantType}`], {
         [`${servantLower}Id`]: servant.id ?? '',
         churchId: church.id,
         jwt: context.jwt,
       })
-    )
 
-    const historyRecordStringArgs = {
-      servant,
-      church,
-      churchType,
-      servantType,
-      removed: true,
-    }
+      if (mirrorStreamTeller && churchType === 'Stream') {
+        await tx.run(servantCypher.disconnectChurchTeller, {
+          tellerId: servant.id,
+          churchId: church.id,
+          jwt: context.jwt,
+        })
+      }
 
-    const historyLogRes = rearrangeCypherObject(
-      await session.executeWrite((tx) =>
-        tx.run(servantCypher.createHistoryLog, {
+      const historyRecordStringArgs = {
+        servant,
+        church,
+        churchType,
+        servantType,
+        removed: true,
+      }
+
+      const historyLogRes = rearrangeCypherObject(
+        await tx.run(servantCypher.createHistoryLog, {
           id: servant.id,
           churchType,
           historyRecord: historyRecordString(historyRecordStringArgs),
         })
       )
-    )
 
-    await session.executeWrite((tx) =>
-      tx.run(servantCypher.connectHistoryLog, {
+      await tx.run(servantCypher.connectHistoryLog, {
         churchId: church.id,
         servantId: servant.id,
         logId: historyLogRes.id,
         jwt: context.jwt,
       })
-    )
+    })
   } finally {
     await session.close()
   }
@@ -180,6 +192,7 @@ export const makeServantCypher = async ({
   args,
   church,
   oldServant,
+  mirrorStreamTeller,
 }: MakeRemoveServantArgs) => {
   const terms = formatting(churchType, servantType)
   const { servantLower, priority } = terms
@@ -193,6 +206,9 @@ export const makeServantCypher = async ({
     // Lambdas and recordService (the SYN-153 orphan failure mode).
     await session.executeWrite(async (tx) => {
       if (servantType === 'Admin') {
+        await tx.run(servantCypher.lockChurchAdminState, {
+          churchId: church.id,
+        })
         const stateRes = rearrangeCypherObject(
           await tx.run(servantCypher.getChurchAdminState, {
             churchId: church.id,
@@ -220,6 +236,14 @@ export const makeServantCypher = async ({
           jwt: context.jwt,
         })
       )
+
+      if (mirrorStreamTeller && churchType === 'Stream') {
+        await tx.run(servantCypher.connectChurchTeller, {
+          tellerId: servant.id,
+          churchId: church.id,
+          jwt: context.jwt,
+        })
+      }
 
       const historyRecordStringArgs: HistoryRecordArgs = {
         servant,

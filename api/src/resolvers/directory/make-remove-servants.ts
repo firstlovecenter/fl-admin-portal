@@ -161,6 +161,10 @@ const fetchChurchAndServant = async (
   return { church, servant }
 }
 
+export type ServantMutationOptions = {
+  mirrorStreamTeller?: boolean
+}
+
 /**
  * MakeServant: Promote a member to a leadership/admin role
  * DRY principle: Shared validation logic composed from smaller functions
@@ -170,7 +174,8 @@ export const MakeServant = async (
   args: any,
   permittedRoles: Role[],
   churchType: ChurchLevel,
-  servantType: ServantType
+  servantType: ServantType,
+  options?: ServantMutationOptions
 ) => {
   const { verb, servantLower, churchLower, memberQuery } = formatting(
     churchType,
@@ -195,6 +200,13 @@ export const MakeServant = async (
     args[`${servantLower}Id`]
   )
 
+  if (
+    servantType === 'Admin' &&
+    (!church?.id || church.type !== churchType)
+  ) {
+    throw badRequest(`${churchType} not found`)
+  }
+
   validateServant(servant)
 
   // Fetch old servant if being replaced (independent session per query)
@@ -213,27 +225,26 @@ export const MakeServant = async (
 
   const churchNameInEmail = `${church.name} ${church.type}`
 
-  // Execute promotion and notification in parallel
-  await Promise.all([
-    makeServantCypher({
-      context,
-      churchType,
-      servantType,
-      servant,
-      args,
-      church,
-      oldServant,
-    }),
-    sendServantPromotionEmail(
-      servant.email,
-      servant.firstName,
-      servant.lastName,
-      churchType,
-      servantType,
-      churchNameInEmail,
-      texts.html.helpdesk
-    ),
-  ])
+  await makeServantCypher({
+    context,
+    churchType,
+    servantType,
+    servant,
+    args,
+    church,
+    oldServant,
+    mirrorStreamTeller: options?.mirrorStreamTeller,
+  })
+
+  await sendServantPromotionEmail(
+    servant.email,
+    servant.firstName,
+    servant.lastName,
+    churchType,
+    servantType,
+    churchNameInEmail,
+    texts.html.helpdesk
+  )
 
   return parseForCache(servant, church, verb, servantLower)
 }
@@ -248,7 +259,8 @@ export const RemoveServant = async (
   permittedRoles: Role[],
   churchType: ChurchLevel,
   servantType: ServantType,
-  removeOnly?: boolean
+  removeOnly?: boolean,
+  options?: ServantMutationOptions
 ) => {
   const { verb, servantLower, churchLower, memberQuery } = formatting(
     churchType,
@@ -272,6 +284,14 @@ export const RemoveServant = async (
     args[`${servantLower}Id`]
   )
 
+  if (
+    servantType === 'Admin' &&
+    !removeOnly &&
+    (!church?.id || church.type !== churchType)
+  ) {
+    throw badRequest(`${churchType} not found`)
+  }
+
   // Fetch replacement servant if exists (independent session)
   let newServant: Member | undefined
   if (args[`new${servantType}Id`]) {
@@ -286,12 +306,17 @@ export const RemoveServant = async (
     }
   }
 
-  // Early exit if validation fails (except for special types)
+  // Early exit if validation fails (except for special types).
+  // Admin is only exempt on standalone removal (when no replacement newAdminId
+  // is supplied) so an invalid replacement still aborts RemoveAdmin before
+  // MakeAdmin runs.
   const specialRemovalTypes = [
     'ArrivalsCounter',
     'Teller',
     'ArrivalsPayer',
-    'Admin',
+    ...(args.newAdminId === undefined || args.newAdminId === null
+      ? ['Admin']
+      : []),
   ]
   if (
     (!validateServant(servant) || !validateServant(newServant ?? {})) &&
@@ -301,36 +326,26 @@ export const RemoveServant = async (
     return null
   }
 
-  // Execute removal operations in parallel, skipping if no valid servant
-  const operations: Promise<any>[] = []
-
   if (servant.id) {
-    operations.push(
-      removeServantCypher({
-        context,
-        churchType,
-        servantType,
-        servant,
-        church,
-      })
-    )
+    await removeServantCypher({
+      context,
+      churchType,
+      servantType,
+      servant,
+      church,
+      mirrorStreamTeller: options?.mirrorStreamTeller,
+    })
   }
 
   if (servant.email) {
-    operations.push(
-      sendServantRemovalEmail(
-        servant.email,
-        servant.firstName,
-        servant.lastName,
-        churchType,
-        servantType,
-        churchInEmail(church)
-      )
+    await sendServantRemovalEmail(
+      servant.email,
+      servant.firstName,
+      servant.lastName,
+      churchType,
+      servantType,
+      churchInEmail(church)
     )
-  }
-
-  if (operations.length > 0) {
-    await Promise.all(operations)
   }
 
   return parseForCacheRemoval(servant, church, verb, servantLower)
@@ -408,7 +423,8 @@ export const AddAssistantAdmin = async (
   context: Context,
   args: any,
   parentPermittedRoles: Role[],
-  churchType: ChurchLevel
+  churchType: ChurchLevel,
+  options?: ServantMutationOptions
 ) => {
   const { verb, servantLower, churchLower, memberQuery } = formatting(
     churchType,
@@ -432,7 +448,7 @@ export const AddAssistantAdmin = async (
     churchId,
     adminId
   )
-  if (!church?.id) {
+  if (!church?.id || church.type !== churchType) {
     throw badRequest(`${churchType} not found`)
   }
   validateServant(servant)
@@ -440,6 +456,9 @@ export const AddAssistantAdmin = async (
   const session = context.executionContext.session()
   try {
     await session.executeWrite(async (tx) => {
+      await tx.run(servantCypher.lockChurchAdminState, {
+        churchId: church.id,
+      })
       const stateRes = rearrangeCypherObject(
         await tx.run(servantCypher.getChurchAdminState, {
           churchId: church.id,
@@ -465,6 +484,14 @@ export const AddAssistantAdmin = async (
         churchId: church.id,
         jwt: context.jwt,
       })
+
+      if (options?.mirrorStreamTeller && churchType === 'Stream') {
+        await tx.run(servantCypher.connectChurchTeller, {
+          tellerId: servant.id,
+          churchId: church.id,
+          jwt: context.jwt,
+        })
+      }
 
       const historyLogRes = rearrangeCypherObject(
         await tx.run(servantCypher.createHistoryLog, {
@@ -510,7 +537,8 @@ export const RemoveAssistantAdmin = async (
   context: Context,
   args: any,
   parentPermittedRoles: Role[],
-  churchType: ChurchLevel
+  churchType: ChurchLevel,
+  options?: ServantMutationOptions
 ) => {
   const { verb, servantLower, churchLower, memberQuery } = formatting(
     churchType,
@@ -534,7 +562,7 @@ export const RemoveAssistantAdmin = async (
     churchId,
     adminId
   )
-  if (!church?.id) {
+  if (!church?.id || church.type !== churchType) {
     throw badRequest(`${churchType} not found`)
   }
   if (!servant?.id) {
@@ -544,6 +572,9 @@ export const RemoveAssistantAdmin = async (
   const session = context.executionContext.session()
   try {
     await session.executeWrite(async (tx) => {
+      await tx.run(servantCypher.lockChurchAdminState, {
+        churchId: church.id,
+      })
       const stateRes = rearrangeCypherObject(
         await tx.run(servantCypher.getChurchAdminState, {
           churchId: church.id,
@@ -562,6 +593,14 @@ export const RemoveAssistantAdmin = async (
         churchId: church.id,
         jwt: context.jwt,
       })
+
+      if (options?.mirrorStreamTeller && churchType === 'Stream') {
+        await tx.run(servantCypher.disconnectChurchTeller, {
+          tellerId: servant.id,
+          churchId: church.id,
+          jwt: context.jwt,
+        })
+      }
 
       const historyLogRes = rearrangeCypherObject(
         await tx.run(servantCypher.createHistoryLog, {
@@ -632,7 +671,7 @@ export const PromoteAssistantAdmin = async (
     churchId,
     adminId
   )
-  if (!church?.id) {
+  if (!church?.id || church.type !== churchType) {
     throw badRequest(`${churchType} not found`)
   }
   validateServant(servant)
@@ -640,6 +679,9 @@ export const PromoteAssistantAdmin = async (
   const session = context.executionContext.session()
   try {
     await session.executeWrite(async (tx) => {
+      await tx.run(servantCypher.lockChurchAdminState, {
+        churchId: church.id,
+      })
       const stateRes = rearrangeCypherObject(
         await tx.run(servantCypher.getChurchAdminState, {
           churchId: church.id,

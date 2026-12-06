@@ -39,6 +39,7 @@ const makeMember = (id: string, firstName = 'Ama', lastName = 'Mensah') => ({
   lastName,
   email: `${id}@example.com`,
   isAdminForGovernorship: [],
+  isAdminForStream: [],
 })
 
 const makeChurch = (id: string, name = 'Test Gov', type = 'Governorship') => ({
@@ -53,6 +54,7 @@ type SessionMockOptions = {
   assistantAdminIds?: string[]
   church?: ReturnType<typeof makeChurch>
   servant?: ReturnType<typeof makeMember>
+  newServant?: ReturnType<typeof makeMember> | Record<string, never>
   prevPrimary?: { id: string; firstName: string; lastName: string } | null
 }
 
@@ -67,6 +69,7 @@ const makeContext = (
     assistantAdminIds = [],
     church = makeChurch('gov_1'),
     servant = makeMember('member_2'),
+    newServant,
     prevPrimary = null,
   } = options
 
@@ -104,6 +107,9 @@ const makeContext = (
         }
         if (params?.id === church.id) {
           return mockQueryResult(church)
+        }
+        if (newServant && params?.id !== servant.id) {
+          return mockQueryResult({ member: newServant })
         }
         return mockQueryResult({ member: servant })
       }),
@@ -472,5 +478,216 @@ describe('PromoteAssistantAdmin', () => {
       extensions: { code: 'BAD_USER_INPUT' },
       message: 'This member is not an Assistant Admin for this church',
     })
+  })
+})
+
+describe('PR #694 review regressions', () => {
+  const parentTree = [
+    {
+      type: 'IS_ADMIN_FOR',
+      level: 'Council',
+      churchId: 'council_1',
+      reach: ['council_1', 'gov_1'],
+    },
+  ]
+
+  it('#1: RemoveServant aborts and preserves Primary Admin when newAdminId is invalid/missing', async () => {
+    const { context, executeWrite } = makeContext(['adminCouncil'], parentTree, {
+      servant: makeMember('primary_1', 'Kofi', 'Boateng'),
+      newServant: {},
+    })
+
+    const result = await RemoveServant(
+      context,
+      {
+        governorshipId: 'gov_1',
+        adminId: 'primary_1',
+        newAdminId: 'deleted_member',
+      },
+      permitAdmin('Council'),
+      'Governorship',
+      'Admin'
+    )
+
+    expect(result).toBeNull()
+    expect(executeWrite).not.toHaveBeenCalled()
+    expect(sendServantRemovalEmail).not.toHaveBeenCalled()
+  })
+
+  it('#2: rejects mismatched churchType across Assistant and Primary Admin mutations', async () => {
+    const councilAsWrongTarget = makeChurch('council_1', 'Test Council', 'Council')
+
+    for (const run of [
+      () => {
+        const { context, executeWrite } = makeContext(['adminCouncil'], parentTree, {
+          church: councilAsWrongTarget,
+        })
+        return AddAssistantAdmin(
+          context,
+          { governorshipId: 'council_1', adminId: 'member_2' },
+          permitAdmin('Council'),
+          'Governorship'
+        ).finally(() => expect(executeWrite).not.toHaveBeenCalled())
+      },
+      () => {
+        const { context, executeWrite } = makeContext(['adminCouncil'], parentTree, {
+          church: councilAsWrongTarget,
+        })
+        return RemoveAssistantAdmin(
+          context,
+          { governorshipId: 'council_1', adminId: 'member_2' },
+          permitAdmin('Council'),
+          'Governorship'
+        ).finally(() => expect(executeWrite).not.toHaveBeenCalled())
+      },
+      () => {
+        const { context, executeWrite } = makeContext(['adminCouncil'], parentTree, {
+          church: councilAsWrongTarget,
+        })
+        return PromoteAssistantAdmin(
+          context,
+          { governorshipId: 'council_1', adminId: 'member_2' },
+          permitAdmin('Council'),
+          'Governorship'
+        ).finally(() => expect(executeWrite).not.toHaveBeenCalled())
+      },
+      () => {
+        const { context, executeWrite } = makeContext(['adminCouncil'], parentTree, {
+          church: councilAsWrongTarget,
+        })
+        return MakeServant(
+          context,
+          { governorshipId: 'council_1', adminId: 'member_2' },
+          permitAdmin('Council'),
+          'Governorship',
+          'Admin'
+        ).finally(() => expect(executeWrite).not.toHaveBeenCalled())
+      },
+      () => {
+        const { context, executeWrite } = makeContext(['adminCouncil'], parentTree, {
+          church: councilAsWrongTarget,
+        })
+        return RemoveServant(
+          context,
+          { governorshipId: 'council_1', adminId: 'member_2' },
+          permitAdmin('Council'),
+          'Governorship',
+          'Admin'
+        ).finally(() => expect(executeWrite).not.toHaveBeenCalled())
+      },
+    ]) {
+      await expect(run()).rejects.toMatchObject({
+        extensions: { code: 'BAD_USER_INPUT' },
+        message: 'Governorship not found',
+      })
+    }
+  })
+
+  it('#3: acquires lockChurchAdminState before getChurchAdminState inside executeWrite', async () => {
+    const addCtx = makeContext(['adminCouncil'], parentTree, {
+      primaryAdminIds: ['primary_1'],
+      assistantAdminIds: [],
+    })
+    await AddAssistantAdmin(
+      addCtx.context,
+      { governorshipId: 'gov_1', adminId: 'member_2' },
+      permitAdmin('Council'),
+      'Governorship'
+    )
+    expect(addCtx.txRun.mock.calls[0]).toEqual([
+      servantCypher.lockChurchAdminState,
+      { churchId: 'gov_1' },
+    ])
+    expect(addCtx.txRun.mock.calls[1][0]).toBe(servantCypher.getChurchAdminState)
+
+    const promoteCtx = makeContext(['adminCouncil'], parentTree, {
+      primaryAdminIds: ['primary_1'],
+      assistantAdminIds: ['member_2'],
+    })
+    await PromoteAssistantAdmin(
+      promoteCtx.context,
+      { governorshipId: 'gov_1', adminId: 'member_2' },
+      permitAdmin('Council'),
+      'Governorship'
+    )
+    expect(promoteCtx.txRun.mock.calls[0]).toEqual([
+      servantCypher.lockChurchAdminState,
+      { churchId: 'gov_1' },
+    ])
+    expect(promoteCtx.txRun.mock.calls[1][0]).toBe(
+      servantCypher.getChurchAdminState
+    )
+  })
+
+  it('#4: Stream Admin & Assistant mirroring runs connectChurchTeller / disconnectChurchTeller in the same transaction', async () => {
+    const streamTree = [
+      {
+        type: 'IS_ADMIN_FOR',
+        level: 'Campus',
+        churchId: 'campus_1',
+        reach: ['campus_1', 'stream_1'],
+      },
+    ]
+    const streamChurch = makeChurch('stream_1', 'Anagkazo', 'Stream')
+
+    const addCtx = makeContext(['adminCampus'], streamTree, {
+      church: streamChurch,
+      primaryAdminIds: ['primary_1'],
+      assistantAdminIds: [],
+    })
+    await AddAssistantAdmin(
+      addCtx.context,
+      { streamId: 'stream_1', adminId: 'member_2' },
+      permitAdmin('Campus'),
+      'Stream',
+      { mirrorStreamTeller: true }
+    )
+    expect(addCtx.executeWrite).toHaveBeenCalledTimes(1)
+    expect(addCtx.txRun).toHaveBeenCalledWith(servantCypher.connectChurchTeller, {
+      tellerId: 'member_2',
+      churchId: 'stream_1',
+      jwt: addCtx.context.jwt,
+    })
+
+    const removeCtx = makeContext(['adminCampus'], streamTree, {
+      church: streamChurch,
+      primaryAdminIds: ['primary_1'],
+      assistantAdminIds: ['member_2'],
+    })
+    await RemoveAssistantAdmin(
+      removeCtx.context,
+      { streamId: 'stream_1', adminId: 'member_2' },
+      permitAdmin('Campus'),
+      'Stream',
+      { mirrorStreamTeller: true }
+    )
+    expect(removeCtx.executeWrite).toHaveBeenCalledTimes(1)
+    expect(removeCtx.txRun).toHaveBeenCalledWith(
+      servantCypher.disconnectChurchTeller,
+      {
+        tellerId: 'member_2',
+        churchId: 'stream_1',
+        jwt: removeCtx.context.jwt,
+      }
+    )
+  })
+
+  it('#5: MakeServant does NOT send appointment email when transaction fails', async () => {
+    const { context } = makeContext(['adminCouncil'], parentTree, {
+      primaryAdminIds: ['primary_1'],
+      servant: makeMember('member_2'),
+    })
+
+    await expect(
+      MakeServant(
+        context,
+        { governorshipId: 'gov_1', adminId: 'member_2' },
+        permitAdmin('Council'),
+        'Governorship',
+        'Admin'
+      )
+    ).rejects.toMatchObject({ extensions: { code: 'BAD_USER_INPUT' } })
+
+    expect(sendServantPromotionEmail).not.toHaveBeenCalled()
   })
 })

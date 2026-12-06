@@ -362,14 +362,18 @@ const ManageAdminsDialog = ({
       ),
   })
 
+  const handleDialogClose = () => {
+    setConfirmRemovePrimary(false)
+    setConfirmRemoveAssistantId(null)
+    onClose()
+  }
+
   return (
     <Dialog
       open={open}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
-          setConfirmRemovePrimary(false)
-          setConfirmRemoveAssistantId(null)
-          onClose()
+          handleDialogClose()
         }
       }}
     >
@@ -471,6 +475,7 @@ const ManageAdminsDialog = ({
                   <Form className="space-y-3">
                     <SearchMember
                       name="primaryAdminId"
+                      label={t('directory.displayChurchDetails.primaryAdmin')}
                       placeholder={t(
                         'directory.displayChurchDetails.selectAnAdmin'
                       )}
@@ -615,6 +620,9 @@ const ManageAdminsDialog = ({
                     <Form className="space-y-3 pt-1">
                       <SearchMember
                         name="assistantAdminId"
+                        label={t(
+                          'directory.displayChurchDetails.assistantAdmin'
+                        )}
                         placeholder={t(
                           'directory.displayChurchDetails.selectAssistantAdmin'
                         )}
@@ -647,7 +655,7 @@ const ManageAdminsDialog = ({
             variant="outline"
             type="button"
             className="min-h-11"
-            onClick={onClose}
+            onClick={handleDialogClose}
           >
             {t('directory.common.close')}
           </Button>
