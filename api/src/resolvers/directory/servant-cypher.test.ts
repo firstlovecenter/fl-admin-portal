@@ -76,4 +76,58 @@ describe('servant-cypher (SYN-226)', () => {
       expect(cypher.trim()).toMatch(/RETURN church\.id AS id$/)
     })
   })
+
+  describe('multi-admin Cypher helpers', () => {
+    it('scopes disconnectChurchAdmin to the target $adminId', () => {
+      expect(servantCypher.disconnectChurchAdmin).toContain(
+        '(admin:Member {id: $adminId})'
+      )
+      expect(servantCypher.disconnectChurchAdmin).toContain('DELETE oldAdmin')
+    })
+
+    it('marks Primary Admin edges with r.isPrimary = true in connectChurchAdmin', () => {
+      expect(servantCypher.connectChurchAdmin).toContain('SET r.isPrimary = true')
+    })
+
+    it('marks Assistant Admin edges with r.isPrimary = false and scopes disconnectChurchAssistantAdmin', () => {
+      expect(servantCypher.connectChurchAssistantAdmin).toContain(
+        'SET r.isPrimary = false'
+      )
+      expect(servantCypher.disconnectChurchAssistantAdmin).toContain(
+        'WHERE oldAdmin.isPrimary = false'
+      )
+      expect(servantCypher.disconnectChurchAssistantAdmin).toContain(
+        '(admin:Member {id: $adminId})'
+      )
+    })
+
+    it('promoteChurchAssistantAdmin atomically demotes previous primary and promotes target', () => {
+      expect(servantCypher.promoteChurchAssistantAdmin).toContain(
+        'SET prevRel.isPrimary = false'
+      )
+      expect(servantCypher.promoteChurchAssistantAdmin).toContain(
+        'SET targetRel.isPrimary = true'
+      )
+    })
+
+    it('isPrimaryAdminOfChurch treats unset isPrimary as primary via coalesce', () => {
+      expect(servantCypher.isPrimaryAdminOfChurch).toContain(
+        'coalesce(r.isPrimary, true) = true'
+      )
+    })
+
+    it('getChurchAdminState and getChurchAllAdmins end with RETURN', () => {
+      expect(servantCypher.getChurchAdminState.trim()).toMatch(
+        /AS assistantAdminIds$/
+      )
+      expect(servantCypher.getChurchAllAdmins.trim()).toMatch(/AS adminIds$/)
+    })
+
+    it('lockChurchAdminState mutates adminLockVersion and ends with RETURN', () => {
+      expect(servantCypher.lockChurchAdminState).toContain(
+        'SET church.adminLockVersion = coalesce(church.adminLockVersion, 0) + 1'
+      )
+      expect(servantCypher.lockChurchAdminState.trim()).toMatch(/AS id$/)
+    })
+  })
 })

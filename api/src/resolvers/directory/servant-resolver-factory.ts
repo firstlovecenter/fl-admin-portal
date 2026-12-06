@@ -13,7 +13,13 @@ import { Context } from '../utils/neo4j-types'
 import { Member, Role } from '../utils/types'
 import { permitAdmin, permitAdminArrivals } from '../permissions'
 import { isAuth } from '../utils/utils'
-import { MakeServant, RemoveServant } from './make-remove-servants'
+import {
+  AddAssistantAdmin,
+  MakeServant,
+  PromoteAssistantAdmin,
+  RemoveAssistantAdmin,
+  RemoveServant,
+} from './make-remove-servants'
 import { ServantMutationConfig, SERVANT_MUTATIONS } from './servant-config'
 
 /**
@@ -54,42 +60,90 @@ const createServantResolver = async (
     isAuth(['fishers'], context.jwt?.roles)
   }
 
-  const isRemoval = config.action === 'remove'
-  const handler = isRemoval ? RemoveServant : MakeServant
+  const mirrorOptions = config.mirrorStreamTeller
+    ? { mirrorStreamTeller: true }
+    : undefined
 
-  const result = await handler(
+  if (config.action === 'addAssistant') {
+    if (mirrorOptions) {
+      return AddAssistantAdmin(
+        context,
+        args,
+        getPermittedRoles(),
+        config.churchType,
+        mirrorOptions
+      )
+    }
+    return AddAssistantAdmin(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType
+    )
+  }
+  if (config.action === 'removeAssistant') {
+    if (mirrorOptions) {
+      return RemoveAssistantAdmin(
+        context,
+        args,
+        getPermittedRoles(),
+        config.churchType,
+        mirrorOptions
+      )
+    }
+    return RemoveAssistantAdmin(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType
+    )
+  }
+  if (config.action === 'promoteAssistant') {
+    return PromoteAssistantAdmin(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType
+    )
+  }
+  if (config.action === 'remove') {
+    if (mirrorOptions) {
+      return RemoveServant(
+        context,
+        args,
+        getPermittedRoles(),
+        config.churchType,
+        config.servantType,
+        undefined,
+        mirrorOptions
+      )
+    }
+    return RemoveServant(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType,
+      config.servantType
+    )
+  }
+
+  if (mirrorOptions) {
+    return MakeServant(
+      context,
+      args,
+      getPermittedRoles(),
+      config.churchType,
+      config.servantType,
+      mirrorOptions
+    )
+  }
+  return MakeServant(
     context,
     args,
     getPermittedRoles(),
     config.churchType,
     config.servantType
   )
-
-  // Config-declared side-effect (servant-config.ts `mirrorStreamTeller`):
-  // mirror the Stream Admin make/remove onto the IS_TELLER_FOR edge for the
-  // same stream + member, so Stream Admins double as Stream Tellers and can
-  // confirm the midweek manual-banking offerings handed in by their
-  // governorships. Teller make/remove is directory-lock exempt and the edge
-  // MERGE/DELETE is idempotent, so the same `handler` (make or remove) is
-  // safe to run for the teller edge. The nested call re-runs isAuth +
-  // assertCan bound to `streamId`, so it cannot mint a teller edge on a
-  // stream the caller does not administer.
-  if (config.mirrorStreamTeller) {
-    const adminArgs = args as unknown as Record<string, string>
-    const tellerArgs = {
-      streamId: adminArgs.streamId,
-      tellerId: adminArgs.adminId,
-    }
-    await handler(
-      context,
-      tellerArgs,
-      permitAdmin('Stream'),
-      'Stream',
-      'Teller'
-    )
-  }
-
-  return result
 }
 
 /**

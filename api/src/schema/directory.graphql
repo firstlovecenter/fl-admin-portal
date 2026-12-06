@@ -743,7 +743,39 @@ type Oversight implements Church @node @mutation(operations: [])
       columnName: "vacationGraduatedBacentaCount"
     )
 
-  admin: Member @relationship(type: "IS_ADMIN_FOR", direction: IN)
+  admin: Member
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE coalesce(r.isPrimary, true) = true
+      WITH DISTINCT admin
+      ORDER BY admin.id
+      LIMIT 1
+      RETURN admin AS admin
+      """
+      columnName: "admin"
+    )
+  assistantAdmins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE r.isPrimary = false
+      WITH DISTINCT admin
+      ORDER BY toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS assistantAdmins
+      """
+      columnName: "assistantAdmins"
+    )
+  admins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WITH admin, max(CASE WHEN coalesce(r.isPrimary, true) THEN 1 ELSE 0 END) AS isPrimaryRank
+      ORDER BY isPrimaryRank DESC, toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS admins
+      """
+      columnName: "admins"
+    )
   history(limit: Int! = 3, offset: Int! = 0): [HistoryLog!]!
     @cypher(
       statement: "MATCH (this)-[:HAS_HISTORY|OLD_HISTORY]->(log:HistoryLog) RETURN DISTINCT log AS history ORDER BY log.timeStamp DESC, log.id SKIP $offset LIMIT $limit"
@@ -905,7 +937,39 @@ type Campus implements Church @node @mutation(operations: [])
       columnName: "vacationGraduatedBacentaCount"
     )
 
-  admin: Member @relationship(type: "IS_ADMIN_FOR", direction: IN)
+  admin: Member
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE coalesce(r.isPrimary, true) = true
+      WITH DISTINCT admin
+      ORDER BY admin.id
+      LIMIT 1
+      RETURN admin AS admin
+      """
+      columnName: "admin"
+    )
+  assistantAdmins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE r.isPrimary = false
+      WITH DISTINCT admin
+      ORDER BY toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS assistantAdmins
+      """
+      columnName: "assistantAdmins"
+    )
+  admins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WITH admin, max(CASE WHEN coalesce(r.isPrimary, true) THEN 1 ELSE 0 END) AS isPrimaryRank
+      ORDER BY isPrimaryRank DESC, toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS admins
+      """
+      columnName: "admins"
+    )
   history(limit: Int! = 3, offset: Int! = 0): [HistoryLog!]!
     @cypher(
       statement: "MATCH (this)-[:HAS_HISTORY|OLD_HISTORY]->(log:HistoryLog) RETURN DISTINCT log AS history ORDER BY log.timeStamp DESC, log.id SKIP $offset LIMIT $limit"
@@ -1086,7 +1150,39 @@ type Stream implements Church @node @mutation(operations: [])
       columnName: "vacationGraduatedBacentaCount"
     )
 
-  admin: Member @relationship(type: "IS_ADMIN_FOR", direction: IN)
+  admin: Member
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE coalesce(r.isPrimary, true) = true
+      WITH DISTINCT admin
+      ORDER BY admin.id
+      LIMIT 1
+      RETURN admin AS admin
+      """
+      columnName: "admin"
+    )
+  assistantAdmins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE r.isPrimary = false
+      WITH DISTINCT admin
+      ORDER BY toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS assistantAdmins
+      """
+      columnName: "assistantAdmins"
+    )
+  admins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WITH admin, max(CASE WHEN coalesce(r.isPrimary, true) THEN 1 ELSE 0 END) AS isPrimaryRank
+      ORDER BY isPrimaryRank DESC, toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS admins
+      """
+      columnName: "admins"
+    )
   history(limit: Int! = 3, offset: Int! = 0): [HistoryLog!]!
     @cypher(
       statement: "MATCH (this)-[:HAS_HISTORY|OLD_HISTORY]->(log:HistoryLog) RETURN DISTINCT log AS history ORDER BY log.timeStamp DESC, log.id SKIP $offset LIMIT $limit"
@@ -1240,7 +1336,39 @@ type Council implements Church @node @mutation(operations: [])
       columnName: "vacationGraduatedBacentaCount"
     )
 
-  admin: Member @relationship(type: "IS_ADMIN_FOR", direction: IN)
+  admin: Member
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE coalesce(r.isPrimary, true) = true
+      WITH DISTINCT admin
+      ORDER BY admin.id
+      LIMIT 1
+      RETURN admin AS admin
+      """
+      columnName: "admin"
+    )
+  assistantAdmins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE r.isPrimary = false
+      WITH DISTINCT admin
+      ORDER BY toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS assistantAdmins
+      """
+      columnName: "assistantAdmins"
+    )
+  admins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WITH admin, max(CASE WHEN coalesce(r.isPrimary, true) THEN 1 ELSE 0 END) AS isPrimaryRank
+      ORDER BY isPrimaryRank DESC, toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS admins
+      """
+      columnName: "admins"
+    )
   history(limit: Int! = 3, offset: Int! = 0): [HistoryLog!]!
     @cypher(
       statement: "MATCH (this)-[:HAS_HISTORY|OLD_HISTORY]->(log:HistoryLog) RETURN DISTINCT log AS history ORDER BY log.timeStamp DESC, log.id SKIP $offset LIMIT $limit"
@@ -1386,7 +1514,39 @@ type Governorship implements Church @node @mutation(operations: [])
   leader: Member @relationship(type: "LEADS", direction: IN)
   council: Council @relationship(type: "HAS", direction: IN)
 
-  admin: Member @relationship(type: "IS_ADMIN_FOR", direction: IN)
+  admin: Member
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE coalesce(r.isPrimary, true) = true
+      WITH DISTINCT admin
+      ORDER BY admin.id
+      LIMIT 1
+      RETURN admin AS admin
+      """
+      columnName: "admin"
+    )
+  assistantAdmins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WHERE r.isPrimary = false
+      WITH DISTINCT admin
+      ORDER BY toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS assistantAdmins
+      """
+      columnName: "assistantAdmins"
+    )
+  admins: [Member!]!
+    @cypher(
+      statement: """
+      MATCH (this)<-[r:IS_ADMIN_FOR]-(admin:Member)
+      WITH admin, max(CASE WHEN coalesce(r.isPrimary, true) THEN 1 ELSE 0 END) AS isPrimaryRank
+      ORDER BY isPrimaryRank DESC, toLower(coalesce(admin.firstName, '')), toLower(coalesce(admin.lastName, ''))
+      RETURN admin AS admins
+      """
+      columnName: "admins"
+    )
   history(limit: Int! = 3, offset: Int! = 0): [HistoryLog!]!
     @cypher(
       statement: "MATCH (this)-[:HAS_HISTORY|OLD_HISTORY]->(log:HistoryLog) RETURN DISTINCT log AS history ORDER BY log.timeStamp DESC, log.id SKIP $offset LIMIT $limit"

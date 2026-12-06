@@ -17,11 +17,18 @@ import DetailsGovernorship from './DetailsGovernorship'
 import DetailsOversight from './DetailsOversight'
 import DetailsStream from './DetailsStream'
 
+const useQueryMock = vi.hoisted(() =>
+  vi.fn((): { data: unknown; loading: boolean } => ({
+    data: undefined,
+    loading: false,
+  }))
+)
+
 vi.mock('@apollo/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@apollo/client')>()
   return {
     ...actual,
-    useQuery: vi.fn(() => ({ data: undefined, loading: false })),
+    useQuery: useQueryMock,
   }
 })
 
@@ -34,12 +41,17 @@ vi.mock('components/DisplayChurchDetails/DisplayChurchDetails', () => ({
     churchId,
     details,
     leaderTitle,
+    assistantAdmins,
   }: {
     churchId: string
     details: { title: string }[]
     leaderTitle: string
+    assistantAdmins?: unknown[]
   }) => (
-    <section data-testid={churchId}>
+    <section
+      data-testid={churchId}
+      data-assistant-count={String(assistantAdmins?.length ?? 0)}
+    >
       <p>{leaderTitle}</p>
       {details.map((detail) => (
         <p key={detail.title}>{detail.title}</p>
@@ -138,5 +150,46 @@ describe('directory detail-page wrappers i18n', () => {
     expect(screen.getByTestId('stream-details')).toHaveTextContent(
       i18n.t('directory.leaderTitle.streamLeader')
     )
+  })
+
+  it('forwards assistantAdmins from query data for all 5 multi-admin levels', () => {
+    const churchPayload = {
+      name: 'Test',
+      history: [],
+      governorship: { council: { id: 'c-1' } },
+      meetingDay: { day: 'Sunday' },
+      services: [],
+      rehearsals: [],
+      assistantAdmins: [{ id: 'a-1', firstName: 'Esi', lastName: 'Owusu' }],
+    }
+    useQueryMock.mockReturnValue({
+      data: {
+        governorships: [churchPayload],
+        councils: [churchPayload],
+        streams: [churchPayload],
+        campuses: [churchPayload],
+        oversights: [churchPayload],
+        bacentas: [churchPayload],
+        denominations: [churchPayload],
+      },
+      loading: false,
+    })
+
+    renderPages()
+
+    for (const testId of [
+      'governorship-details',
+      'council-details',
+      'stream-details',
+      'campus-details',
+      'oversight-details',
+    ]) {
+      expect(screen.getByTestId(testId)).toHaveAttribute(
+        'data-assistant-count',
+        '1'
+      )
+    }
+
+    useQueryMock.mockReturnValue({ data: undefined, loading: false })
   })
 })

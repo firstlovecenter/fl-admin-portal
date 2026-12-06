@@ -301,6 +301,13 @@ export const DISPLAY_GOVERNORSHIP = gql`
         lastName
         pictureUrl
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+        pictureUrl
+      }
       council {
         id
         name
@@ -351,6 +358,13 @@ export const GET_STREAM_COUNCILS_WITH_GOVERNORSHIPS = gql`
         lastName
         fullName
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+        pictureUrl
+      }
       councils {
         id
         name
@@ -395,6 +409,13 @@ export const GET_CAMPUS_STREAMS_WITH_COUNCILS = gql`
         pictureUrl
       }
       admin {
+        id
+        firstName
+        lastName
+        fullName
+        pictureUrl
+      }
+      assistantAdmins {
         id
         firstName
         lastName
@@ -449,6 +470,13 @@ export const GET_CAMPUS_STREAMS_WITH_GOVERNORSHIPS = gql`
         firstName
         lastName
         fullName
+      }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+        pictureUrl
       }
       streams {
         id
@@ -596,6 +624,13 @@ export const DISPLAY_COUNCIL = gql`
         lastName
         pictureUrl
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+        pictureUrl
+      }
       leader {
         id
         firstName
@@ -653,6 +688,13 @@ export const DISPLAY_STREAM = gql`
         lastName
         pictureUrl
       }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
+        pictureUrl
+      }
       leader {
         id
         firstName
@@ -706,6 +748,13 @@ export const DISPLAY_CAMPUS = gql`
         id
         firstName
         lastName
+        pictureUrl
+      }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
         pictureUrl
       }
       leader {
@@ -762,6 +811,13 @@ export const DISPLAY_OVERSIGHT = gql`
         id
         firstName
         lastName
+        pictureUrl
+      }
+      assistantAdmins {
+        id
+        firstName
+        lastName
+        fullName
         pictureUrl
       }
       leader {

@@ -13,13 +13,29 @@ extend type Mutation {
   ): NotificationPreferences!
   #resolver Mutations
   MakeOversightAdmin(adminId: ID!, oversightId: ID!, oldAdminId: ID): Member!
-  RemoveOversightAdmin(adminId: ID!, newAdminId: ID!, oversightId: ID!): Member
-  MakeCampusAdmin(adminId: ID!, oldAdminId: ID!, campusId: ID!): Member!
+  RemoveOversightAdmin(adminId: ID!, newAdminId: ID, oversightId: ID!): Member
+  AddOversightAssistantAdmin(oversightId: ID!, adminId: ID!): Member!
+  RemoveOversightAssistantAdmin(oversightId: ID!, adminId: ID!): Member
+  PromoteOversightAssistantAdmin(oversightId: ID!, adminId: ID!): Member!
+
+  MakeCampusAdmin(adminId: ID!, oldAdminId: ID, campusId: ID!): Member!
   RemoveCampusAdmin(adminId: ID!, newAdminId: ID, campusId: ID!): Member
-  MakeStreamAdmin(adminId: ID!, oldAdminId: ID!, streamId: ID!): Member!
+  AddCampusAssistantAdmin(campusId: ID!, adminId: ID!): Member!
+  RemoveCampusAssistantAdmin(campusId: ID!, adminId: ID!): Member
+  PromoteCampusAssistantAdmin(campusId: ID!, adminId: ID!): Member!
+
+  MakeStreamAdmin(adminId: ID!, oldAdminId: ID, streamId: ID!): Member!
   RemoveStreamAdmin(adminId: ID!, newAdminId: ID, streamId: ID!): Member
+  AddStreamAssistantAdmin(streamId: ID!, adminId: ID!): Member!
+  RemoveStreamAssistantAdmin(streamId: ID!, adminId: ID!): Member
+  PromoteStreamAssistantAdmin(streamId: ID!, adminId: ID!): Member!
+
   MakeCouncilAdmin(adminId: ID!, oldAdminId: ID, councilId: ID!): Member!
-  RemoveCouncilAdmin(adminId: ID!, newAdminId: ID!, councilId: ID!): Member
+  RemoveCouncilAdmin(adminId: ID!, newAdminId: ID, councilId: ID!): Member
+  AddCouncilAssistantAdmin(councilId: ID!, adminId: ID!): Member!
+  RemoveCouncilAssistantAdmin(councilId: ID!, adminId: ID!): Member
+  PromoteCouncilAssistantAdmin(councilId: ID!, adminId: ID!): Member!
+
   MakeGovernorshipAdmin(
     adminId: ID!
     oldAdminId: ID
@@ -27,9 +43,12 @@ extend type Mutation {
   ): Member!
   RemoveGovernorshipAdmin(
     adminId: ID!
-    newAdminId: ID!
+    newAdminId: ID
     governorshipId: ID!
   ): Member
+  AddGovernorshipAssistantAdmin(governorshipId: ID!, adminId: ID!): Member!
+  RemoveGovernorshipAssistantAdmin(governorshipId: ID!, adminId: ID!): Member
+  PromoteGovernorshipAssistantAdmin(governorshipId: ID!, adminId: ID!): Member!
 
   #Pastoral Roles
   MakeBacentaLeader(leaderId: ID!, bacentaId: ID!, oldLeaderId: ID): Member!
@@ -545,15 +564,15 @@ extend type Mutation {
   CloseDownGovernorship(
     governorshipId: ID!
     leaderId: ID!
-    adminId: ID!
+    adminId: ID
   ): Council!
-  CloseDownCouncil(councilId: ID!, leaderId: ID!, adminId: ID!): Stream!
-  CloseDownStream(streamId: ID!, leaderId: ID!, adminId: ID!): Campus!
-  CloseDownCampus(campusId: ID!, leaderId: ID!, adminId: ID!): Oversight!
+  CloseDownCouncil(councilId: ID!, leaderId: ID!, adminId: ID): Stream!
+  CloseDownStream(streamId: ID!, leaderId: ID!, adminId: ID): Campus!
+  CloseDownCampus(campusId: ID!, leaderId: ID!, adminId: ID): Oversight!
   CloseDownOversight(
     oversightId: ID!
     leaderId: ID!
-    adminId: ID!
+    adminId: ID
   ): Denomination!
 
   MoveOversightToDenomination(

@@ -251,3 +251,47 @@ describe('directory list pages — the six nested pages', () => {
     expect(screen.getAllByText(/Consejo/).length).toBeGreaterThan(0)
   })
 })
+
+describe('directory list pages — multi-admin count badge', () => {
+  it('renders (+N) assistant admin count alongside Primary Admin on parent cards', () => {
+    const parentWithAdmins = {
+      ...emptyParent,
+      admin: {
+        id: 'adm-1',
+        firstName: 'Kofi',
+        lastName: 'Mensah',
+        pictureUrl: '',
+      },
+      assistantAdmins: [
+        { id: 'asst-1', firstName: 'Esi', lastName: 'Owusu' },
+        { id: 'asst-2', firstName: 'Yaw', lastName: 'Addo' },
+      ],
+    }
+
+    queryResult.mockReturnValue({
+      data: {
+        governorships: [parentWithAdmins],
+        oversights: [parentWithAdmins],
+        streams: [parentWithAdmins],
+        campuses: [parentWithAdmins],
+        councils: [parentWithAdmins],
+        denominations: [{ ...parentWithAdmins, oversights: [] }],
+      },
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+    })
+
+    for (const ui of [
+      <AllCampuses key="c" />,
+      <AllCouncils key="co" />,
+      <AllGovernorships key="g" />,
+      <AllCampusCouncils key="cc" />,
+      <AllCampusGovernorships key="cg" />,
+    ]) {
+      renderPage(ui)
+      expect(screen.getByText('(+2)')).toBeInTheDocument()
+      cleanup()
+    }
+  })
+})

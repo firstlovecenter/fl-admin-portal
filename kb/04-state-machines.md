@@ -91,14 +91,21 @@ Defaulter logic must check `vacationStatus` first.
 
 ## SM4 — Servant assignment
 
-Per `servant-config.ts`, every (church, servantType) slot has at most one current
-servant. The state is implicit in the Neo4j relationship `(:Member)-[:LEADS|IS_ADMIN_FOR|...]->(:Church)`.
+Per `servant-config.ts`, Leader slots have at most one current servant (`:LEADS`), while `Teller`, `ArrivalsCounter`, `ArrivalsPayer`, and `Admin` (at `Governorship`, `Council`, `Stream`, `Campus`, `Oversight`) support multiple servants. The state is implicit in the Neo4j relationship `(:Member)-[:LEADS|IS_ADMIN_FOR|...]->(:Church)`.
+
+- **Multi-admin slot (`:IS_ADMIN_FOR { isPrimary }`):** At `Governorship`, `Council`, `Stream`, `Campus`, and `Oversight`, a church may have up to **5** admins: **1 Primary** (`coalesce(r.isPrimary, true) = true`) and up to **4 Assistants** (`r.isPrimary = false`).
+- **Dual permission gate:** Assigning, replacing, removing, or promoting a Primary Admin requires a **parent-level admin** (`permitAdmin(parentLevel)`). Adding or removing **Assistant Admins** is allowed for a parent-level admin **or** that church's **Primary Admin** (verified live against Neo4j `coalesce(r.isPrimary, true) = true`; Assistant Admins cannot manage Assistants).
+- **Standalone Primary removal & promotion:** Removing the Primary Admin leaves Primary empty (`admin: null`) while Assistants stay intact. Promoting an Assistant (`Promote<Level>AssistantAdmin`, parent-level only) atomically demotes any existing Primary to Assistant (`isPrimary = false`) and sets `isPrimary = true` on the target.
+- **Directory lock & Stream Teller mirroring:** All Primary and Assistant Admin mutations obey the weekly directory lock. Stream Admin add/remove (Primary or Assistant) mirrors onto `:IS_TELLER_FOR`; promoting/demoting between Primary and Assistant leaves `:IS_TELLER_FOR` untouched.
 
 | From | To | Triggered by |
 | --- | --- | --- |
 | no servant | servant A | `Make<Type><Role>` mutation by an admin at `requiredPermissionLevel` |
 | servant A | servant B | `Make<Type><Role>` mutation — closes A's tenure and opens B's |
 | servant A | no servant | `Remove<Type><Role>` mutation |
+| < 4 assistants | +1 assistant | `Add<Level>AssistantAdmin` by parent-level admin or church Primary Admin |
+| assistant A | no assistant A | `Remove<Level>AssistantAdmin` by parent-level admin or church Primary Admin |
+| assistant A (+ optional primary B) | primary A (+ assistant B) | `Promote<Level>AssistantAdmin` by parent-level admin |
 
 Every transition appends a `HistoryLog` entry (`make-remove-servants.ts`). Servants
 must have an email (`errorHandling`); reject with a clear message otherwise.

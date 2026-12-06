@@ -347,6 +347,11 @@ const DisplayAllCouncils = () => {
                                     'directory.displayChurchDetails.admin'
                                   ),
                                 })}
+                              {stream?.assistantAdmins?.length > 0 && (
+                                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                  (+{stream.assistantAdmins.length})
+                                </span>
+                              )}
                             </p>
                           </div>
                         </Link>

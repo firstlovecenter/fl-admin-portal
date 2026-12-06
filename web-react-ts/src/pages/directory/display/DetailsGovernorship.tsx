@@ -61,6 +61,7 @@ const DetailsGovernorship = () => {
         leader={data?.governorships[0]?.leader}
         churchId={governorshipId}
         admin={data?.governorships[0]?.admin}
+        assistantAdmins={data?.governorships[0]?.assistantAdmins}
         churchType={`Governorship`}
         subChurch={`Bacenta`}
         buttons={data?.governorships[0]?.bacentas}
