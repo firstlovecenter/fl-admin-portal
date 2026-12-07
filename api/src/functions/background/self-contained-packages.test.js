@@ -3,7 +3,7 @@
  *
  * .github/workflows/deploy-background-functions.yml zips each folder under
  * background/ on its own and uploads it as a separate Lambda. A relative
- * import that climbs out of the folder (e.g. accra-new-members requiring
+ * import that climbs out of the folder (e.g. a job requiring
  * '../den-office-monthly-report/gsecrets.js') resolves in the monorepo
  * checkout — so tests and local runs pass — but is missing from the zip, and
  * the Lambda dies at cold start with Runtime.ImportModuleError. Only a static
@@ -69,7 +69,7 @@ const findMissingImports = (functionDir) => {
 
 describe('background functions are self-contained Lambda packages', () => {
   it('finds the background function folders', () => {
-    expect(functionDirs).toContain('accra-new-members')
+    expect(functionDirs).toContain('accra-campus-weekly')
   })
 
   it.each(functionDirs)(
