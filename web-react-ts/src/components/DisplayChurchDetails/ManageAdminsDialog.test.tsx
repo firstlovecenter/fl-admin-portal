@@ -612,6 +612,30 @@ describe('ManageAdminsDialog', () => {
   })
 
   describe('on mobile', () => {
+    // jsdom computes no layout, so `getComputedStyle(el).transform` is
+    // undefined and vaul's pointer-up handler (`transform.match(...)`) throws
+    // an unhandled error. Report "none", as a real browser would for an
+    // untransformed element. Environment gap — shim, don't mock behaviour.
+    beforeEach(() => {
+      const realGetComputedStyle = window.getComputedStyle.bind(window)
+      vi.spyOn(window, 'getComputedStyle').mockImplementation(
+        (element: Element, pseudo?: string | null) => {
+          const style = realGetComputedStyle(element, pseudo)
+          return new Proxy(style, {
+            get(target, prop) {
+              if (prop === 'transform') return target.transform || 'none'
+              const value = Reflect.get(target, prop)
+              return typeof value === 'function' ? value.bind(target) : value
+            },
+          })
+        }
+      )
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
     it('opens the confirmation over the drawer and keeps the drawer open after cancel and confirm', async () => {
       mobile.value = true
       const user = userEvent.setup()
