@@ -274,9 +274,11 @@ describe('Multi-admin display & access gates', () => {
     renderPage(govProps)
 
     fireEvent.click(screen.getAllByRole('button', { name: /Manage Admins/i })[0])
+    // Row actions (Make Primary / Remove) live behind one menu per admin:
+    // the Primary plus both Assistants.
     expect(
-      screen.getAllByRole('button', { name: /Make Primary/i })
-    ).toHaveLength(2)
+      screen.getAllByRole('button', { name: /^Actions for / })
+    ).toHaveLength(3)
     expect(
       screen.getByRole('button', { name: /Change Primary Admin/i })
     ).toBeInTheDocument()

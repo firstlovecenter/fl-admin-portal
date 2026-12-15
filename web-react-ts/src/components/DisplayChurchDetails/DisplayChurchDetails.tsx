@@ -36,9 +36,11 @@ import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import Breadcrumb, { BreadcrumbType } from './Breadcrumb'
-import ManageAdminsDialog, {
+import ManageAdminsDialog from './ManageAdminsDialog'
+import {
+  MultiAdminChurchLevel,
   isMultiAdminChurchLevel,
-} from './ManageAdminsDialog'
+} from './admin-level-config'
 import EditButton from 'components/buttons/EditButton'
 import CloseDownBacentaButton from 'components/buttons/CloseDownBacentaButton'
 import {
@@ -487,7 +489,7 @@ const DisplayChurchDetails = (props: DisplayChurchDetailsProps) => {
           open={show}
           onClose={handleClose}
           churchId={props.churchId}
-          churchType={props.churchType as Parameters<typeof ManageAdminsDialog>[0]['churchType']}
+          churchType={props.churchType as MultiAdminChurchLevel}
           admin={props.admin}
           assistantAdmins={assistantAdmins}
           canManagePrimary={canManagePrimary}
