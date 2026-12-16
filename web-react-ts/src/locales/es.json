@@ -1177,7 +1177,8 @@
         "rolesInChurch": "Roles en la iglesia:",
         "none": "Ninguna",
         "unknown": "Desconocido"
-      }
+      },
+      "viewTrends": "Ver tendencias"
     },
     "displayChurchDetails": {
       "admin": "Admin",
@@ -1976,7 +1977,9 @@
       "quickFacts": "Datos rápidos",
       "quickFactsDescription": "Datos rápidos sobre tu iglesia",
       "downloadMembership": "Descargar membresía",
-      "downloadMembershipDescription": "Descargar lista de miembros en CSV"
+      "downloadMembershipDescription": "Descargar lista de miembros en CSV",
+      "leaderTrends": "Tendencias de líderes",
+      "leaderTrendsDescription": "Seguir asistencia, transporte e ingresos por líder"
     },
     "form": {
       "service": "Servicio",
@@ -2251,7 +2254,9 @@
         "weekdayTotal": "Total entre semana",
         "weekdayTotalUsd": "Total entre semana (USD)",
         "servicesTotalUsd": "Total de servicios (USD)"
-      }
+      },
+      "viewLeaderTrends": "Tendencias del líder",
+      "handoverTo": "Relevo a {{name}}"
     },
     "specialService": {
       "title": "Registre los detalles de su servicio especial",
@@ -2318,6 +2323,73 @@
       "attendance": "Asistencia",
       "income": "Ingresos",
       "exportCsv": "Exportar CSV"
+    },
+    "leaderTrends": {
+      "hubTitle": "Tendencias de líderes",
+      "hubSubtitle": "Analiza asistencia, transporte e ingresos por período de liderazgo.",
+      "searchPlaceholder": "Buscar por líder o iglesia...",
+      "clearSearch": "Limpiar búsqueda",
+      "allLevels": "Todos los niveles",
+      "includeFormerLeaders": "Incluir líderes anteriores",
+      "noLeadersFound": "No hay líderes que coincidan con los filtros",
+      "noLeadersFoundHint": "Prueba cambiando la búsqueda, el filtro de nivel o el selector.",
+      "tenureCountLabel": "{{count}} períodos",
+      "formerLeaderBadge": "Líder anterior",
+      "loadMore": "Cargar más líderes",
+      "allLeaders": "Todos los líderes",
+      "pageTitle": "Líder",
+      "viewProfile": "Perfil del miembro",
+      "noLeaderSelected": "Selecciona un líder para ver sus tendencias.",
+      "browseLeaders": "Explorar líderes",
+      "pastoralLeader": "Líder pastoral",
+      "activeCountBadge": "{{count}} activos",
+      "dateRangeTitle": "Rango de fechas del informe",
+      "present": "Actualidad",
+      "presets": {
+        "full": "Período completo",
+        "3m": "Últimos 3M",
+        "6m": "Últimos 6M",
+        "12m": "Últimos 12M",
+        "ytd": "Año actual",
+        "custom": "Personalizado"
+      },
+      "fromDate": "Desde",
+      "toDate": "Hasta",
+      "applyRange": "Aplicar",
+      "resetRange": "Restablecer",
+      "invalidDateRange": "La fecha inicial no puede ser posterior a la final.",
+      "selectTenure": "Seleccionar período o consolidado",
+      "combinedRollupLabel": "{{level}} combinados ({{count}}) · Activos",
+      "combinedChurchesList": "Combinando: {{churches}}",
+      "sameLevelCurrencyNote": "Solo mismo nivel de iglesia y moneda",
+      "statusActive": "Activo",
+      "statusPast": "Anterior",
+      "statusClosed": "Cerrado",
+      "tenureWindow": "{{start}} – {{end}}",
+      "startAvgHint": "Inicio: {{value}}",
+      "submissionRate": "Tasa de envío",
+      "weeksActiveHint": "{{active}}/{{elapsed}} sem.",
+      "bankingCompliance": "Cumplimiento bancario",
+      "view4Weeks": "Ventana de 4 semanas",
+      "viewFullRange": "Rango completo",
+      "noDataInRange": "No hay registros de culto o transporte en este rango.",
+      "resetToFullTenure": "Restablecer al período completo",
+      "rangeServiceTimeline": "Asistencia de cultos en el rango seleccionado",
+      "rangeBussingTimeline": "Asistencia de transporte en el rango seleccionado",
+      "weeksCount": "{{count}} semanas",
+      "attendanceLabel": "Asistencia",
+      "careerTitle": "Historial de liderazgo",
+      "careerSubtitle": "Selecciona cualquier período para inspeccionar sus métricas y tendencias.",
+      "avgTransition": "Prom.: {{start}} → {{end}}",
+      "columns": {
+        "church": "Iglesia",
+        "level": "Nivel",
+        "status": "Estado",
+        "tenure": "Período",
+        "weeks": "Semanas",
+        "avgAttendance": "Prom. inicio → actual",
+        "growth": "Crecimiento"
+      }
     }
   },
   "nav": {

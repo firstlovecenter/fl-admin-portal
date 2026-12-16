@@ -1177,7 +1177,8 @@
         "rolesInChurch": "Roles in Church:",
         "none": "None",
         "unknown": "Unknown"
-      }
+      },
+      "viewTrends": "View Trends"
     },
     "displayChurchDetails": {
       "admin": "Admin",
@@ -1976,7 +1977,9 @@
       "quickFacts": "Quick Facts",
       "quickFactsDescription": "Quick facts about your church",
       "downloadMembership": "Download Membership",
-      "downloadMembershipDescription": "Download membership list as CSV"
+      "downloadMembershipDescription": "Download membership list as CSV",
+      "leaderTrends": "Leader Trends",
+      "leaderTrendsDescription": "Track attendance, bussing & income by leader"
     },
     "form": {
       "service": "Service",
@@ -2251,7 +2254,9 @@
         "weekdayTotal": "Weekday Total",
         "weekdayTotalUsd": "Weekday Total (USD)",
         "servicesTotalUsd": "Services Total (USD)"
-      }
+      },
+      "viewLeaderTrends": "Leader Trends",
+      "handoverTo": "Handover to {{name}}"
     },
     "specialService": {
       "title": "Record Your Special Service Details",
@@ -2318,6 +2323,73 @@
       "attendance": "Attendance",
       "income": "Income",
       "exportCsv": "Export CSV"
+    },
+    "leaderTrends": {
+      "hubTitle": "Leader Trends",
+      "hubSubtitle": "Inspect church attendance, bussing, and income per leader tenure.",
+      "searchPlaceholder": "Search by leader or church name...",
+      "clearSearch": "Clear search",
+      "allLevels": "All Levels",
+      "includeFormerLeaders": "Include former leaders",
+      "noLeadersFound": "No leaders matched your filters",
+      "noLeadersFoundHint": "Try adjusting your search query, level filter, or former leaders toggle.",
+      "tenureCountLabel": "{{count}} tenures",
+      "formerLeaderBadge": "Former leader",
+      "loadMore": "Load more leaders",
+      "allLeaders": "All Leaders",
+      "pageTitle": "Leader",
+      "viewProfile": "Member Profile",
+      "noLeaderSelected": "Select a leader to inspect their leadership trends.",
+      "browseLeaders": "Browse Leaders",
+      "pastoralLeader": "Pastoral Leader",
+      "activeCountBadge": "{{count}} active",
+      "dateRangeTitle": "Report Date Range",
+      "present": "Present",
+      "presets": {
+        "full": "Full Tenure",
+        "3m": "Last 3M",
+        "6m": "Last 6M",
+        "12m": "Last 12M",
+        "ytd": "YTD",
+        "custom": "Custom"
+      },
+      "fromDate": "From",
+      "toDate": "To",
+      "applyRange": "Apply",
+      "resetRange": "Reset",
+      "invalidDateRange": "From date cannot be after To date.",
+      "selectTenure": "Select Tenure or Rollup",
+      "combinedRollupLabel": "Combined {{level}} ({{count}}) · Active",
+      "combinedChurchesList": "Combining: {{churches}}",
+      "sameLevelCurrencyNote": "Same church level & currency only",
+      "statusActive": "Active",
+      "statusPast": "Past",
+      "statusClosed": "Closed",
+      "tenureWindow": "{{start}} – {{end}}",
+      "startAvgHint": "Start: {{value}}",
+      "submissionRate": "Submission Rate",
+      "weeksActiveHint": "{{active}}/{{elapsed}} wks",
+      "bankingCompliance": "Banking Compliance",
+      "view4Weeks": "4-Week Window",
+      "viewFullRange": "Full Range",
+      "noDataInRange": "No service or bussing records found for this date range.",
+      "resetToFullTenure": "Reset to Full Tenure",
+      "rangeServiceTimeline": "Service Attendance Across Selected Range",
+      "rangeBussingTimeline": "Bussing Attendance Across Selected Range",
+      "weeksCount": "{{count}} weeks",
+      "attendanceLabel": "Attendance",
+      "careerTitle": "Leadership Track Record",
+      "careerSubtitle": "Select any tenure to inspect its scorecard and weekly trends.",
+      "avgTransition": "Avg: {{start}} → {{end}}",
+      "columns": {
+        "church": "Church",
+        "level": "Level",
+        "status": "Status",
+        "tenure": "Tenure",
+        "weeks": "Weeks",
+        "avgAttendance": "Start → Latest Avg",
+        "growth": "Growth"
+      }
     }
   },
   "nav": {

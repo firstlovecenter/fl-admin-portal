@@ -1177,7 +1177,8 @@
         "rolesInChurch": "Rôles dans l'église :",
         "none": "Aucune",
         "unknown": "Inconnu"
-      }
+      },
+      "viewTrends": "Voir les tendances"
     },
     "displayChurchDetails": {
       "admin": "Admin",
@@ -1976,7 +1977,9 @@
       "quickFacts": "Faits rapides",
       "quickFactsDescription": "Faits rapides sur votre église",
       "downloadMembership": "Télécharger les membres",
-      "downloadMembershipDescription": "Télécharger la liste des membres en CSV"
+      "downloadMembershipDescription": "Télécharger la liste des membres en CSV",
+      "leaderTrends": "Tendances des responsables",
+      "leaderTrendsDescription": "Suivre la présence, le transport et les revenus par responsable"
     },
     "form": {
       "service": "Service",
@@ -2251,7 +2254,9 @@
         "weekdayTotal": "Total en semaine",
         "weekdayTotalUsd": "Total en semaine (USD)",
         "servicesTotalUsd": "Total services (USD)"
-      }
+      },
+      "viewLeaderTrends": "Tendances du responsable",
+      "handoverTo": "Passation à {{name}}"
     },
     "specialService": {
       "title": "Enregistrer les détails de votre service spécial",
@@ -2318,6 +2323,73 @@
       "attendance": "Présence",
       "income": "Revenus",
       "exportCsv": "Exporter en CSV"
+    },
+    "leaderTrends": {
+      "hubTitle": "Tendances des responsables",
+      "hubSubtitle": "Analyser la présence, le transport et les revenus par mandat de responsable.",
+      "searchPlaceholder": "Rechercher par responsable ou église...",
+      "clearSearch": "Effacer la recherche",
+      "allLevels": "Tous les niveaux",
+      "includeFormerLeaders": "Inclure les anciens responsables",
+      "noLeadersFound": "Aucun responsable ne correspond à vos filtres",
+      "noLeadersFoundHint": "Essayez de modifier votre recherche, le niveau ou l’option des anciens responsables.",
+      "tenureCountLabel": "{{count}} mandats",
+      "formerLeaderBadge": "Ancien responsable",
+      "loadMore": "Charger plus de responsables",
+      "allLeaders": "Tous les responsables",
+      "pageTitle": "Responsable",
+      "viewProfile": "Profil du membre",
+      "noLeaderSelected": "Sélectionnez un responsable pour consulter ses tendances.",
+      "browseLeaders": "Parcourir les responsables",
+      "pastoralLeader": "Responsable pastoral",
+      "activeCountBadge": "{{count}} actifs",
+      "dateRangeTitle": "Période du rapport",
+      "present": "Présent",
+      "presets": {
+        "full": "Mandat complet",
+        "3m": "3 derniers mois",
+        "6m": "6 derniers mois",
+        "12m": "12 derniers mois",
+        "ytd": "Année en cours",
+        "custom": "Personnalisé"
+      },
+      "fromDate": "Du",
+      "toDate": "Au",
+      "applyRange": "Appliquer",
+      "resetRange": "Réinitialiser",
+      "invalidDateRange": "La date de début ne peut pas dépasser la date de fin.",
+      "selectTenure": "Sélectionner un mandat ou cumul",
+      "combinedRollupLabel": "{{level}} combinés ({{count}}) · Actifs",
+      "combinedChurchesList": "Cumul : {{churches}}",
+      "sameLevelCurrencyNote": "Même niveau d’église et même devise uniquement",
+      "statusActive": "Actif",
+      "statusPast": "Passé",
+      "statusClosed": "Fermé",
+      "tenureWindow": "{{start}} – {{end}}",
+      "startAvgHint": "Début : {{value}}",
+      "submissionRate": "Taux de soumission",
+      "weeksActiveHint": "{{active}}/{{elapsed}} sem.",
+      "bankingCompliance": "Conformité bancaire",
+      "view4Weeks": "Fenêtre de 4 semaines",
+      "viewFullRange": "Période complète",
+      "noDataInRange": "Aucune donnée de culte ou de transport pour cette période.",
+      "resetToFullTenure": "Revenir au mandat complet",
+      "rangeServiceTimeline": "Présence aux cultes sur la période sélectionnée",
+      "rangeBussingTimeline": "Transport sur la période sélectionnée",
+      "weeksCount": "{{count}} semaines",
+      "attendanceLabel": "Présence",
+      "careerTitle": "Parcours de leadership",
+      "careerSubtitle": "Sélectionnez un mandat pour voir ses indicateurs et tendances hebdomadaires.",
+      "avgTransition": "Moy. : {{start}} → {{end}}",
+      "columns": {
+        "church": "Église",
+        "level": "Niveau",
+        "status": "Statut",
+        "tenure": "Mandat",
+        "weeks": "Semaines",
+        "avgAttendance": "Moy. début → actuelle",
+        "growth": "Croissance"
+      }
     }
   },
   "nav": {

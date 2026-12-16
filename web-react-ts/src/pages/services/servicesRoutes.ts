@@ -76,6 +76,12 @@ const OversightReport = lazy(
 const DenominationReport = lazy(
   () => import('pages/services/graphs/DenominationGraphs')
 )
+const LeaderTrendsHub = lazy(
+  () => import('pages/services/graphs/leader-trends/LeaderTrendsHub')
+)
+const LeaderTrendsPage = lazy(
+  () => import('pages/services/graphs/leader-trends/LeaderTrendsPage')
+)
 const StreamByCouncil = lazy(
   () => import('pages/services/defaulters/church-by-subchurch/StreamByCouncil')
 )
@@ -262,6 +268,18 @@ export const graphs: LazyRouteTypes[] = [
     path: '/denomination/graphs',
     element: DenominationReport,
     roles: permitLeaderAdminArrivals('Denomination'),
+    placeholder: true,
+  },
+  {
+    path: '/trends/leaders',
+    element: LeaderTrendsHub,
+    roles: permitAdmin('Oversight'),
+    placeholder: true,
+  },
+  {
+    path: '/member/trends',
+    element: LeaderTrendsPage,
+    roles: permitAdmin('Oversight'),
     placeholder: true,
   },
   {

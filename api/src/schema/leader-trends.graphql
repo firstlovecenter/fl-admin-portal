@@ -1,0 +1,157 @@
+type LeaderTrendPoint {
+  id: ID
+  week: Int!
+  year: Int!
+  date: String
+  attendance: Int!
+  income: Float
+  dollarIncome: Float
+  currency: String
+  numberOfServices: Int
+}
+
+type LeaderBussingTrendPoint {
+  id: ID
+  week: Int!
+  year: Int!
+  date: String
+  attendance: Int!
+  numberOfSprinters: Int
+  numberOfUrvans: Int
+  numberOfCars: Int
+}
+
+type LeaderTenureScorecard {
+  weeksActive: Int!
+  elapsedWeeks: Int!
+  startAvgAttendance: Float
+  currentAvgAttendance: Float
+  attendanceGrowthPct: Float
+  startAvgBussing: Float
+  currentAvgBussing: Float
+  bussingGrowthPct: Float
+  startAvgIncome: Float
+  currentAvgIncome: Float
+  incomeGrowthPct: Float
+  serviceSubmissionRatePct: Float
+  bankingCompliancePct: Float
+}
+
+type LeaderTenureTrend {
+  serviceLogId: ID!
+  churchId: ID!
+  churchName: String!
+  churchLevel: String!
+  priority: Int!
+  isCurrent: Boolean!
+  isClosed: Boolean!
+  startedOn: String
+  endedOn: String
+  currency: String
+  noIncomeTracking: Boolean!
+  services: [LeaderTrendPoint!]!
+  bussing: [LeaderBussingTrendPoint!]!
+  scorecard: LeaderTenureScorecard!
+}
+
+type LeaderCombinedRollup {
+  id: ID!
+  churchLevel: String!
+  currency: String
+  noIncomeTracking: Boolean!
+  churchCount: Int!
+  churchNames: [String!]!
+  services: [LeaderTrendPoint!]!
+  bussing: [LeaderBussingTrendPoint!]!
+  scorecard: LeaderTenureScorecard!
+}
+
+type LeaderTrendsLeader {
+  id: ID!
+  firstName: String!
+  lastName: String!
+  fullName: String!
+  nameWithTitle: String!
+  pictureUrl: String
+  currentTitle: String
+}
+
+type LeaderTrendsReport {
+  leader: LeaderTrendsLeader!
+  startDate: String
+  endDate: String
+  tenures: [LeaderTenureTrend!]!
+  combinedRollups: [LeaderCombinedRollup!]!
+}
+
+type LeaderChurchSummary {
+  id: ID!
+  name: String!
+  level: String!
+  isCurrent: Boolean!
+}
+
+type LeaderTrendsDirectoryItem {
+  id: ID!
+  firstName: String!
+  lastName: String!
+  fullName: String!
+  nameWithTitle: String!
+  pictureUrl: String
+  currentTitle: String
+  activeChurches: [LeaderChurchSummary!]!
+  tenureCount: Int!
+  highestLevel: String
+}
+
+type LeadershipHandover {
+  serviceLogId: ID!
+  leaderId: ID!
+  leaderName: String!
+  leaderPictureUrl: String
+  startedOn: String!
+  week: Int!
+  year: Int!
+}
+
+extend type Query {
+  leaderTrends(
+    memberId: ID!
+    startDate: String
+    endDate: String
+  ): LeaderTrendsReport!
+    @authentication(
+      jwt: {
+        OR: [
+          { roles: { includes: "adminDenomination" } }
+          { roles: { includes: "adminOversight" } }
+        ]
+      }
+    )
+
+  searchLeadersForTrends(
+    searchKey: String = ""
+    level: String = "ALL"
+    includePast: Boolean = false
+    limit: Int = 30
+    offset: Int = 0
+  ): [LeaderTrendsDirectoryItem!]!
+    @authentication(
+      jwt: {
+        OR: [
+          { roles: { includes: "adminDenomination" } }
+          { roles: { includes: "adminOversight" } }
+        ]
+      }
+    )
+
+  churchLeadershipHandovers(churchId: ID!): [LeadershipHandover!]!
+    @authentication(
+      jwt: {
+        OR: [
+          { roles: { includes: "adminDenomination" } }
+          { roles: { includes: "adminOversight" } }
+        ]
+      }
+    )
+}

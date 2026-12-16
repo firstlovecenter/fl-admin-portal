@@ -13,7 +13,8 @@ const servantCypher = {
 
    WITH church, leader
 
-   OPTIONAL MATCH (church)-[oldHistory:CURRENT_HISTORY]->(:ServiceLog)
+   OPTIONAL MATCH (church)-[oldHistory:CURRENT_HISTORY]->(oldLog:ServiceLog)
+   SET oldLog.endedAt = coalesce(oldLog.endedAt, datetime())
    DELETE oldHistory
 
    WITH DISTINCT church, leader

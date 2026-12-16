@@ -1,12 +1,12 @@
 import { ReactNode, useContext } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, ChevronRight, Download, Sparkles } from 'lucide-react'
+import { BarChart3, ChevronRight, Download, Sparkles, UserCheck } from 'lucide-react'
 import { ChurchContext } from 'contexts/ChurchContext'
 import { useChurchRoleScope } from 'contexts/ChurchRoleScopeContext'
 import { MemberContext } from 'contexts/MemberContext'
 import RoleView from 'auth/RoleView'
-import { permitLeaderAdmin } from 'permission-utils'
+import { permitAdmin, permitLeaderAdmin } from 'permission-utils'
 import { cn } from 'components/lib/utils'
 import { StickyPageHeader } from 'components/shell/StickyPageHeader'
 import { ChurchIdAndName } from 'global-types'
@@ -102,7 +102,7 @@ const TrendsMenu = () => {
       <main className="mx-auto max-w-6xl px-4 py-5 lg:px-6 lg:py-8">
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_360px] lg:items-start">
           {/* Left — menu list */}
-          <div>
+          <div className="space-y-3">
             {!focusChurch ? (
               <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
                 {t('services.trends.noChurch')}
@@ -150,6 +150,16 @@ const TrendsMenu = () => {
                 )}
               </div>
             )}
+
+            <RoleView roles={permitAdmin('Oversight')}>
+              <MenuCard
+                icon={<UserCheck className="h-5 w-5" />}
+                accent="bg-churches/10 text-churches"
+                title={t('services.trends.leaderTrends')}
+                description={t('services.trends.leaderTrendsDescription')}
+                onClick={() => navigate('/trends/leaders')}
+              />
+            </RoleView>
           </div>
 
           {/* Right — intentional negative space */}
