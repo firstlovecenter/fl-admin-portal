@@ -1177,7 +1177,8 @@
         "rolesInChurch": "Funções na igreja:",
         "none": "Nenhuma",
         "unknown": "Desconhecido"
-      }
+      },
+      "viewTrends": "Ver tendências"
     },
     "displayChurchDetails": {
       "admin": "Admin",
@@ -1976,7 +1977,9 @@
       "quickFacts": "Fatos rápidos",
       "quickFactsDescription": "Fatos rápidos sobre sua igreja",
       "downloadMembership": "Baixar membros",
-      "downloadMembershipDescription": "Baixar lista de membros em CSV"
+      "downloadMembershipDescription": "Baixar lista de membros em CSV",
+      "leaderTrends": "Tendências de líderes",
+      "leaderTrendsDescription": "Acompanhe presença, transporte e receitas por líder"
     },
     "form": {
       "service": "Serviço",
@@ -2251,7 +2254,9 @@
         "weekdayTotal": "Total da semana",
         "weekdayTotalUsd": "Total da semana (USD)",
         "servicesTotalUsd": "Total de serviços (USD)"
-      }
+      },
+      "viewLeaderTrends": "Tendências do líder",
+      "handoverTo": "Transição para {{name}}"
     },
     "specialService": {
       "title": "Registre os detalhes do seu serviço especial",
@@ -2318,6 +2323,73 @@
       "attendance": "Presença",
       "income": "Receitas",
       "exportCsv": "Exportar CSV"
+    },
+    "leaderTrends": {
+      "hubTitle": "Tendências de líderes",
+      "hubSubtitle": "Analise presença, transporte e receitas por mandato de liderança.",
+      "searchPlaceholder": "Pesquisar por líder ou igreja...",
+      "clearSearch": "Limpar pesquisa",
+      "allLevels": "Todos os níveis",
+      "includeFormerLeaders": "Incluir ex-líderes",
+      "noLeadersFound": "Nenhum líder corresponde aos filtros",
+      "noLeadersFoundHint": "Tente ajustar a pesquisa, o filtro de nível ou a opção de ex-líderes.",
+      "tenureCountLabel": "{{count}} mandatos",
+      "formerLeaderBadge": "Ex-líder",
+      "loadMore": "Carregar mais líderes",
+      "allLeaders": "Todos os líderes",
+      "pageTitle": "Líder",
+      "viewProfile": "Perfil do membro",
+      "noLeaderSelected": "Selecione um líder para ver suas tendências.",
+      "browseLeaders": "Explorar líderes",
+      "pastoralLeader": "Líder pastoral",
+      "activeCountBadge": "{{count}} ativos",
+      "dateRangeTitle": "Período do relatório",
+      "present": "Atual",
+      "presets": {
+        "full": "Mandato completo",
+        "3m": "Últimos 3M",
+        "6m": "Últimos 6M",
+        "12m": "Últimos 12M",
+        "ytd": "No ano",
+        "custom": "Personalizado"
+      },
+      "fromDate": "De",
+      "toDate": "Até",
+      "applyRange": "Aplicar",
+      "resetRange": "Redefinir",
+      "invalidDateRange": "A data inicial não pode ser posterior à data final.",
+      "selectTenure": "Selecionar mandato ou consolidado",
+      "combinedRollupLabel": "{{level}} combinados ({{count}}) · Ativos",
+      "combinedChurchesList": "Combinando: {{churches}}",
+      "sameLevelCurrencyNote": "Apenas mesmo nível de igreja e moeda",
+      "statusActive": "Ativo",
+      "statusPast": "Anterior",
+      "statusClosed": "Encerrado",
+      "tenureWindow": "{{start}} – {{end}}",
+      "startAvgHint": "Início: {{value}}",
+      "submissionRate": "Taxa de envio",
+      "weeksActiveHint": "{{active}}/{{elapsed}} sem.",
+      "bankingCompliance": "Conformidade bancária",
+      "view4Weeks": "Janela de 4 semanas",
+      "viewFullRange": "Período completo",
+      "noDataInRange": "Nenhum registro de culto ou transporte neste período.",
+      "resetToFullTenure": "Voltar ao mandato completo",
+      "rangeServiceTimeline": "Presença nos cultos no período selecionado",
+      "rangeBussingTimeline": "Transporte no período selecionado",
+      "weeksCount": "{{count}} semanas",
+      "attendanceLabel": "Presença",
+      "careerTitle": "Histórico de liderança",
+      "careerSubtitle": "Selecione qualquer mandato para ver os indicadores e tendências semanais.",
+      "avgTransition": "Média: {{start}} → {{end}}",
+      "columns": {
+        "church": "Igreja",
+        "level": "Nível",
+        "status": "Status",
+        "tenure": "Mandato",
+        "weeks": "Semanas",
+        "avgAttendance": "Média inicial → atual",
+        "growth": "Crescimento"
+      }
     }
   },
   "nav": {

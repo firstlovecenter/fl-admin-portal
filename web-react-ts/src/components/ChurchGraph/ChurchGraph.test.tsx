@@ -20,6 +20,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChurchContext } from 'contexts/ChurchContext'
+import 'lib/i18n'
 import ChurchGraph from './ChurchGraph'
 
 const mockNavigate = vi.fn()
@@ -62,6 +63,9 @@ vi.mock('recharts', async () => {
     ),
     CartesianGrid: () => null,
     LabelList: () => null,
+    ReferenceLine: ({ x }: any) => (
+      <div data-testid="reference-line" data-x={x} />
+    ),
     Tooltip: () => null,
     XAxis: () => null,
     YAxis: () => null,
@@ -197,5 +201,49 @@ describe('ChurchGraph drill-down (recharts 3 onClick migration)', () => {
   it('renders a skeleton (no chart) while loading', () => {
     renderChurchGraph({ loading: true, churchData: [] })
     expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument()
+  })
+
+  it('renders leadership handover markers and navigates to leader trends on click', async () => {
+    renderChurchGraph({
+      graphType: 'services',
+      church: 'bacenta',
+      churchData: [
+        { id: 'sr-1', weekLabel: 'W10', attendance: 50, week: 10, year: 2026 },
+        { id: 'sr-2', weekLabel: 'W12', attendance: 70, week: 12, year: 2026 },
+      ],
+      handovers: [
+        {
+          serviceLogId: 'log-1',
+          leaderId: 'old-leader',
+          leaderName: 'Ps. Old Leader',
+          startedOn: '2025-01-01',
+          week: 1,
+          year: 2025,
+        },
+        {
+          serviceLogId: 'log-2',
+          leaderId: 'new-leader',
+          leaderName: 'Ps. New Leader',
+          startedOn: '2026-03-18',
+          week: 12,
+          year: 2026,
+        },
+      ],
+    })
+
+    const refLine = screen.getByTestId('reference-line')
+    expect(refLine).toHaveAttribute('data-x', 'W12')
+
+    const handoverBtn = screen.getByText(/Ps\. New Leader/i).closest('button')
+    expect(handoverBtn).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(handoverBtn!)
+
+    expect(clickCard).toHaveBeenCalledWith({
+      id: 'new-leader',
+      __typename: 'Member',
+    })
+    expect(mockNavigate).toHaveBeenCalledWith('/member/trends?memberId=new-leader')
   })
 })

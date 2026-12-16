@@ -1177,7 +1177,8 @@
         "rolesInChurch": "Funktionen in der Gemeinde:",
         "none": "Keine",
         "unknown": "Unbekannt"
-      }
+      },
+      "viewTrends": "Trends ansehen"
     },
     "displayChurchDetails": {
       "admin": "Admin",
@@ -1976,7 +1977,9 @@
       "quickFacts": "Kurzinfos",
       "quickFactsDescription": "Kurzinfos über deine Gemeinde",
       "downloadMembership": "Mitgliedschaft herunterladen",
-      "downloadMembershipDescription": "Mitgliederliste als CSV herunterladen"
+      "downloadMembershipDescription": "Mitgliederliste als CSV herunterladen",
+      "leaderTrends": "Leiter-Trends",
+      "leaderTrendsDescription": "Anwesenheit, Busfahrten & Einnahmen je Leiter verfolgen"
     },
     "form": {
       "service": "Gottesdienst",
@@ -2251,7 +2254,9 @@
         "weekdayTotal": "Wochentags gesamt",
         "weekdayTotalUsd": "Wochentags gesamt (USD)",
         "servicesTotalUsd": "Gottesdienste gesamt (USD)"
-      }
+      },
+      "viewLeaderTrends": "Leiter-Trends",
+      "handoverTo": "Übergabe an {{name}}"
     },
     "specialService": {
       "title": "Details Ihres besonderen Gottesdienstes erfassen",
@@ -2318,6 +2323,73 @@
       "attendance": "Anwesenheit",
       "income": "Einnahmen",
       "exportCsv": "CSV exportieren"
+    },
+    "leaderTrends": {
+      "hubTitle": "Leiter-Trends",
+      "hubSubtitle": "Gottesdienstbesuch, Busfahrten und Einnahmen je Amtszeit auswerten.",
+      "searchPlaceholder": "Nach Leiter oder Gemeinde suchen...",
+      "clearSearch": "Suche löschen",
+      "allLevels": "Alle Ebenen",
+      "includeFormerLeaders": "Ehemalige Leiter einschließen",
+      "noLeadersFound": "Keine Leiter für diese Filter gefunden",
+      "noLeadersFoundHint": "Suchbegriff, Ebenenfilter oder Umschalter für ehemalige Leiter anpassen.",
+      "tenureCountLabel": "{{count}} Amtszeiten",
+      "formerLeaderBadge": "Ehemaliger Leiter",
+      "loadMore": "Mehr Leiter laden",
+      "allLeaders": "Alle Leiter",
+      "pageTitle": "Leiter",
+      "viewProfile": "Mitgliederprofil",
+      "noLeaderSelected": "Wähle einen Leiter aus, um dessen Trends anzuzeigen.",
+      "browseLeaders": "Leiter durchsuchen",
+      "pastoralLeader": "Pastoraler Leiter",
+      "activeCountBadge": "{{count}} aktiv",
+      "dateRangeTitle": "Berichtszeitraum",
+      "present": "Heute",
+      "presets": {
+        "full": "Gesamte Amtszeit",
+        "3m": "Letzte 3M",
+        "6m": "Letzte 6M",
+        "12m": "Letzte 12M",
+        "ytd": "Laufendes Jahr",
+        "custom": "Benutzerdefiniert"
+      },
+      "fromDate": "Von",
+      "toDate": "Bis",
+      "applyRange": "Anwenden",
+      "resetRange": "Zurücksetzen",
+      "invalidDateRange": "Das Startdatum darf nicht nach dem Enddatum liegen.",
+      "selectTenure": "Amtszeit oder Gesamtansicht wählen",
+      "combinedRollupLabel": "Kombinierte {{level}} ({{count}}) · Aktiv",
+      "combinedChurchesList": "Kombiniert: {{churches}}",
+      "sameLevelCurrencyNote": "Nur gleiche Gemeindeebene & Währung",
+      "statusActive": "Aktiv",
+      "statusPast": "Früher",
+      "statusClosed": "Geschlossen",
+      "tenureWindow": "{{start}} – {{end}}",
+      "startAvgHint": "Start: {{value}}",
+      "submissionRate": "Berichtsquote",
+      "weeksActiveHint": "{{active}}/{{elapsed}} Wo.",
+      "bankingCompliance": "Einzahlungsquote",
+      "view4Weeks": "4-Wochen-Fenster",
+      "viewFullRange": "Gesamter Zeitraum",
+      "noDataInRange": "Keine Gottesdienst- oder Busdaten in diesem Zeitraum.",
+      "resetToFullTenure": "Auf gesamte Amtszeit zurücksetzen",
+      "rangeServiceTimeline": "Gottesdienstbesuch im gewählten Zeitraum",
+      "rangeBussingTimeline": "Busanwesenheit im gewählten Zeitraum",
+      "weeksCount": "{{count}} Wochen",
+      "attendanceLabel": "Besucher",
+      "careerTitle": "Leitungshistorie",
+      "careerSubtitle": "Wähle eine Amtszeit aus, um Kennzahlen und Wochentrends anzuzeigen.",
+      "avgTransition": "Ø: {{start}} → {{end}}",
+      "columns": {
+        "church": "Gemeinde",
+        "level": "Ebene",
+        "status": "Status",
+        "tenure": "Amtszeit",
+        "weeks": "Wochen",
+        "avgAttendance": "Start → Aktuell Ø",
+        "growth": "Wachstum"
+      }
     }
   },
   "nav": {

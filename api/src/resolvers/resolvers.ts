@@ -22,6 +22,7 @@ import { reportsResolvers } from './reports/reports-resolvers'
 import shepherdingControlResolvers from './shepherding-control/shepherding-control-resolvers'
 import uploadMutations from './uploads/upload-resolvers'
 import assistantResolvers from './assistant/assistant-resolvers'
+import leaderTrendsResolvers from './leader-trends/leader-trends-resolvers'
 
 const dotenv = require('dotenv')
 
@@ -158,6 +159,7 @@ const resolvers = {
   Query: {
     ...shepherdingControlResolvers.Query,
     ...assistantResolvers.Query,
+    ...leaderTrendsResolvers.Query,
     ...notificationPrefsQuery,
     // Returns the per-edge authority that `index.js` already computed and
     // attached to `context.jwt`. No Cypher executes here — the cache

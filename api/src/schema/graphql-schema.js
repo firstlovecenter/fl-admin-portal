@@ -80,6 +80,10 @@ const assistant = fs
   .readFileSync(path.join(__dirname, './assistant.graphql'))
   .toString('utf-8')
 
+const leaderTrends = fs
+  .readFileSync(path.join(__dirname, './leader-trends.graphql'))
+  .toString('utf-8')
+
 const array = [
   schema,
   directory,
@@ -99,6 +103,7 @@ const array = [
   reports,
   shepherdingControl,
   assistant,
+  leaderTrends,
 ]
 
 const combinedSchema = expandChurchScopedMarkers(array.join(' '))
