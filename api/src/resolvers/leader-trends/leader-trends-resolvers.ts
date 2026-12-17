@@ -139,7 +139,21 @@ const leaderTrends = async (
       nextLogStartedOn: r.get('nextLogStartedOn'),
       campusCurrency: (r.get('campusCurrency') as string | null) ?? null,
       noIncomeTracking: Boolean(r.get('noIncomeTracking')),
+      ancestorChurchIds: ((r.get('ancestorChurchIds') as string[] | null) ?? []).filter(
+        (id): id is string => typeof id === 'string' && id.length > 0
+      ),
     }))
+
+    const ancestorsByChurchId = new Map<string, string[]>()
+    for (const raw of rawTenures) {
+      if (raw.ancestorChurchIds.length > 0) {
+        const existing = ancestorsByChurchId.get(raw.churchId) ?? []
+        ancestorsByChurchId.set(
+          raw.churchId,
+          Array.from(new Set([...existing, ...raw.ancestorChurchIds]))
+        )
+      }
+    }
 
     const bacentaLogIds: string[] = []
     const higherLogIds: string[] = []
@@ -354,7 +368,12 @@ const leaderTrends = async (
       return a.churchName.localeCompare(b.churchName)
     })
 
-    const combinedRollups = computeCombinedRollups(tenures, startDate, endDate)
+    const combinedRollups = computeCombinedRollups(
+      tenures,
+      startDate,
+      endDate,
+      ancestorsByChurchId
+    )
 
     return {
       leader,

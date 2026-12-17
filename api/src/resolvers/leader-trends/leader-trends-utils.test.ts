@@ -305,7 +305,7 @@ describe('filterPointsByDateBounds & scorecard & rollups', () => {
     expect(scorecard.bussingGrowthPct).toBe(100)
   })
 
-  it('builds combined rollups only for 2+ active churches at the same level & currency', () => {
+  it('builds ACTIVE_ALL, CAREER_ALL, and LEVEL_GROUP rollups across multi-level & multi-currency churches with ancestor deduplication', () => {
     const emptyScorecard = {
       weeksActive: 1,
       elapsedWeeks: 1,
@@ -353,7 +353,7 @@ describe('filterPointsByDateBounds & scorecard & rollups', () => {
       {
         serviceLogId: 'l2',
         churchId: 'b2',
-        churchName: 'Bacenta B',
+        churchName: 'Bacenta B (child of Gov)',
         churchLevel: 'Bacenta',
         priority: 7,
         isCurrent: true,
@@ -362,7 +362,7 @@ describe('filterPointsByDateBounds & scorecard & rollups', () => {
         endedOn: null,
         currency: 'GHS',
         noIncomeTracking: false,
-        services: [{ ...basePoint, attendance: 35, income: 150 }],
+        services: [{ ...basePoint, attendance: 35, income: 150, dollarIncome: 15 }],
         bussing: [],
         scorecard: emptyScorecard,
       },
@@ -378,7 +378,9 @@ describe('filterPointsByDateBounds & scorecard & rollups', () => {
         endedOn: null,
         currency: 'USD',
         noIncomeTracking: false,
-        services: [{ ...basePoint, attendance: 200, currency: 'USD' }],
+        services: [
+          { ...basePoint, attendance: 200, income: 500, dollarIncome: 500, currency: 'USD' },
+        ],
         bussing: [],
         scorecard: emptyScorecard,
       },
@@ -394,18 +396,143 @@ describe('filterPointsByDateBounds & scorecard & rollups', () => {
         endedOn: '2024-12-31',
         currency: 'GHS',
         noIncomeTracking: false,
-        services: [{ ...basePoint, attendance: 99 }],
+        services: [
+          {
+            ...basePoint,
+            week: 5,
+            year: 2024,
+            date: '2024-02-04',
+            attendance: 99,
+            income: 300,
+            dollarIncome: 30,
+          },
+        ],
         bussing: [],
         scorecard: emptyScorecard,
       },
     ]
 
-    const rollups = computeCombinedRollups(tenures, null, null)
+    const ancestorsByChurchId = new Map<string, string[]>([
+      ['b2', ['g1']], // b2 sits under Governorship X (g1)
+    ])
+
+    const rollups = computeCombinedRollups(
+      tenures,
+      null,
+      null,
+      ancestorsByChurchId
+    )
+    expect(rollups).toHaveLength(3)
+
+    // 1. ACTIVE_ALL: combines b1 (Bacenta) + g1 (Governorship), skips child b2, consolidates GHS+USD -> USD
+    const activeAll = rollups.find((r) => r.scopeType === 'ACTIVE_ALL')!
+    expect(activeAll).toBeDefined()
+    expect(activeAll.churchCount).toBe(3)
+    expect(activeAll.deduplicatedChildChurches).toEqual(['Bacenta B (child of Gov)'])
+    expect(activeAll.isMultiCurrency).toBe(true)
+    expect(activeAll.currency).toBe('USD')
+    expect(activeAll.services).toHaveLength(1)
+    expect(activeAll.services[0].attendance).toBe(220) // 20 + 200 (b2 deduped)
+    expect(activeAll.services[0].income).toBe(510) // $10 + $500
+
+    // 2. CAREER_ALL: covers 2024 past bacenta (99) + 2025 week 10 (220, b2 deduped in week 10)
+    const careerAll = rollups.find((r) => r.scopeType === 'CAREER_ALL')!
+    expect(careerAll).toBeDefined()
+    expect(careerAll.churchCount).toBe(4)
+    expect(careerAll.services).toHaveLength(2)
+    expect(careerAll.services[0].attendance).toBe(99)
+    expect(careerAll.services[1].attendance).toBe(220)
+
+    // 3. LEVEL_GROUP for Bacenta (both b1 + b2 summed since g1 is not in Bacenta group)
+    const bacentaGroup = rollups.find((r) => r.scopeType === 'LEVEL_GROUP')!
+    expect(bacentaGroup).toBeDefined()
+    expect(bacentaGroup.churchLevel).toBe('Bacenta')
+    expect(bacentaGroup.isMultiCurrency).toBe(false)
+    expect(bacentaGroup.currency).toBe('GHS')
+    expect(bacentaGroup.services[0].attendance).toBe(55)
+    expect(bacentaGroup.services[0].income).toBe(250)
+  })
+
+  it('builds CAREER_ALL even when leader only has 1 active church and 1 past church', () => {
+    const emptyScorecard = {
+      weeksActive: 1,
+      elapsedWeeks: 1,
+      startAvgAttendance: 10,
+      currentAvgAttendance: 10,
+      attendanceGrowthPct: null,
+      startAvgBussing: null,
+      currentAvgBussing: null,
+      bussingGrowthPct: null,
+      startAvgIncome: null,
+      currentAvgIncome: null,
+      incomeGrowthPct: null,
+      serviceSubmissionRatePct: 100,
+      bankingCompliancePct: null,
+    }
+    const tenures: LeaderTenureTrend[] = [
+      {
+        serviceLogId: 'l-now',
+        churchId: 'g1',
+        churchName: 'Gov 1',
+        churchLevel: 'Governorship',
+        priority: 6,
+        isCurrent: true,
+        isClosed: false,
+        startedOn: '2025-01-01',
+        endedOn: null,
+        currency: 'GHS',
+        noIncomeTracking: false,
+        services: [
+          {
+            id: 's2',
+            week: 2,
+            year: 2025,
+            date: '2025-01-12',
+            attendance: 150,
+            income: 600,
+            dollarIncome: 60,
+            currency: 'GHS',
+            numberOfServices: 3,
+          },
+        ],
+        bussing: [],
+        scorecard: emptyScorecard,
+      },
+      {
+        serviceLogId: 'l-past',
+        churchId: 'b1',
+        churchName: 'Bacenta 1',
+        churchLevel: 'Bacenta',
+        priority: 7,
+        isCurrent: false,
+        isClosed: false,
+        startedOn: '2024-01-01',
+        endedOn: '2024-12-31',
+        currency: 'GHS',
+        noIncomeTracking: false,
+        services: [
+          {
+            id: 's1',
+            week: 20,
+            year: 2024,
+            date: '2024-05-19',
+            attendance: 30,
+            income: 120,
+            dollarIncome: 12,
+            currency: 'GHS',
+            numberOfServices: 1,
+          },
+        ],
+        bussing: [],
+        scorecard: emptyScorecard,
+      },
+    ]
+
+    const rollups = computeCombinedRollups(tenures, null, null, new Map())
     expect(rollups).toHaveLength(1)
-    expect(rollups[0].churchLevel).toBe('Bacenta')
-    expect(rollups[0].churchCount).toBe(2)
-    expect(rollups[0].churchNames).toEqual(['Bacenta A', 'Bacenta B'])
-    expect(rollups[0].services[0].attendance).toBe(55)
-    expect(rollups[0].services[0].income).toBe(250)
+    expect(rollups[0].scopeType).toBe('CAREER_ALL')
+    expect(rollups[0].isMultiCurrency).toBe(false)
+    expect(rollups[0].currency).toBe('GHS')
+    expect(rollups[0].services.map((s) => s.attendance)).toEqual([30, 150])
   })
 })

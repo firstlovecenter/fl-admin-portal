@@ -359,6 +359,7 @@ describe('leaderTrends resolvers — happy paths', () => {
                 nextLogStartedOn: null,
                 campusCurrency: 'GHS',
                 noIncomeTracking: false,
+                ancestorChurchIds: [],
               }),
               makeRecord({
                 serviceLogId: 'log-bac-1',
@@ -372,6 +373,7 @@ describe('leaderTrends resolvers — happy paths', () => {
                 nextLogStartedOn: null,
                 campusCurrency: 'GHS',
                 noIncomeTracking: false,
+                ancestorChurchIds: ['gov-1'],
               }),
             ],
           }

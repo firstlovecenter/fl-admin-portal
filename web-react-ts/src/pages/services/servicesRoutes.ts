@@ -82,6 +82,18 @@ const LeaderTrendsHub = lazy(
 const LeaderTrendsPage = lazy(
   () => import('pages/services/graphs/leader-trends/LeaderTrendsPage')
 )
+const LeaderTrendsPrint = lazy(
+  () => import('pages/services/graphs/leader-trends/LeaderTrendsPrint')
+)
+
+export const leaderTrendsPrintRoutes: LazyRouteTypes[] = [
+  {
+    path: '/member/trends/print',
+    element: LeaderTrendsPrint,
+    roles: permitAdmin('Oversight'),
+    placeholder: false,
+  },
+]
 const StreamByCouncil = lazy(
   () => import('pages/services/defaulters/church-by-subchurch/StreamByCouncil')
 )
