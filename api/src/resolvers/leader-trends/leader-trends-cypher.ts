@@ -41,10 +41,15 @@ export const LEADER_TRENDS_CYPHER = {
     OPTIONAL MATCH (church)<-[:HAS*0..4]-(campus:Campus)
     WITH DISTINCT member, log, church, recDate, campus,
          coalesce(log.timeStamp, datetime({date: recDate.date})) AS startDt
+    CALL {
+      WITH church
+      OPTIONAL MATCH (church)<-[:HAS*1..6]-(spineAncestor:Bacenta|Governorship|Council|Stream|Campus|Oversight|Denomination)
+      RETURN collect(DISTINCT spineAncestor.id) AS ancestorChurchIds
+    }
     OPTIONAL MATCH (church)-[:HAS_HISTORY]->(nextLog:ServiceLog)
     WHERE nextLog.id <> log.id
       AND coalesce(nextLog.timeStamp, datetime({epochSeconds: 0})) > coalesce(startDt, datetime({epochSeconds: 0}))
-    WITH member, log, church, campus, startDt,
+    WITH member, log, church, campus, startDt, ancestorChurchIds,
          min(nextLog.timeStamp) AS nextLogStartedAt
     RETURN log.id AS serviceLogId,
            church.id AS churchId,
@@ -57,7 +62,8 @@ export const LEADER_TRENDS_CYPHER = {
            CASE WHEN log.endedAt IS NOT NULL THEN toString(date(log.endedAt)) ELSE NULL END AS endedAt,
            CASE WHEN nextLogStartedAt IS NOT NULL THEN toString(date(nextLogStartedAt)) ELSE NULL END AS nextLogStartedOn,
            campus.currency AS campusCurrency,
-           coalesce(campus.noIncomeTracking, church.noIncomeTracking, false) AS noIncomeTracking
+           coalesce(campus.noIncomeTracking, church.noIncomeTracking, false) AS noIncomeTracking,
+           ancestorChurchIds
   `,
 
   getBacentaLogServices: `

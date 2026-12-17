@@ -2389,7 +2389,28 @@
         "weeks": "Weeks",
         "avgAttendance": "Start → Latest Avg",
         "growth": "Growth"
-      }
+      },
+      "activeAllRollupLabel": "All Active Churches ({{count}})",
+      "careerAllRollupLabel": "All Tenures · Career ({{count}})",
+      "multiCurrencyNote": "Consolidated in USD across multiple currencies.",
+      "deduplicatedChildrenNote": "Child churches already counted via parent: {{churches}}",
+      "bankingInlineHint": "{{active}}/{{elapsed}} wks · Banking: {{banking}}%",
+      "scopeDetailsTitle": "Scope Details",
+      "includedChurchesLabel": "Included churches:",
+      "multipleChurchesBadge": "Combined",
+      "leadersCountLabel": "leaders",
+      "rangeMetricAttendance": "Attendance",
+      "rangeMetricIncome": "Income",
+      "exportPdf": "Export PDF",
+      "printTitle": "Leader Trends Executive Report",
+      "printAction": "Print / Save PDF",
+      "backToReport": "Back to Report",
+      "generatedOn": "Generated",
+      "weeklyBreakdownTitle": "Weekly Breakdown",
+      "weekColumn": "Week",
+      "serviceAttendanceColumn": "Service Att.",
+      "incomeColumn": "Income",
+      "bussingAttendanceColumn": "Bussing Att."
     }
   },
   "nav": {

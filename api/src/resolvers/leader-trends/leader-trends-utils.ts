@@ -2,6 +2,7 @@
 import { ServantTree } from '../utils/allowed-church-ids'
 import { badRequest } from '../utils/utils'
 import {
+  CombinedRollupScopeType,
   LeaderBussingTrendPoint,
   LeaderCombinedRollup,
   LeaderTenureScorecard,
@@ -591,108 +592,281 @@ export const stripInternalPointFields = (
 ): LeaderTrendPoint[] =>
   points.map(({ _isBanked: _ignored, ...rest }) => rest)
 
+const isChildOfAny = (
+  churchId: string,
+  otherChurchIds: Set<string>,
+  ancestorsByChurchId: Map<string, string[]>
+): boolean => {
+  const ancestors = ancestorsByChurchId.get(churchId)
+  if (!ancestors || ancestors.length === 0) return false
+  return ancestors.some(
+    (ancestorId) => ancestorId !== churchId && otherChurchIds.has(ancestorId)
+  )
+}
+
+const buildRollupFromTenures = (params: {
+  id: string
+  scopeType: CombinedRollupScopeType
+  churchLevel: string
+  sourceTenures: LeaderTenureTrend[]
+  perWeekDedupe: boolean
+  reportStart: string | null
+  reportEnd: string | null
+  ancestorsByChurchId: Map<string, string[]>
+}): LeaderCombinedRollup | null => {
+  const {
+    id,
+    scopeType,
+    churchLevel,
+    sourceTenures,
+    perWeekDedupe,
+    reportStart,
+    reportEnd,
+    ancestorsByChurchId,
+  } = params
+
+  if (sourceTenures.length < 2) return null
+
+  const deduplicatedChildSet = new Set<string>()
+  const groupChurchIds = new Set(sourceTenures.map((t) => t.churchId))
+
+  const baseTenures = perWeekDedupe
+    ? sourceTenures
+    : sourceTenures.filter((t) => {
+        if (isChildOfAny(t.churchId, groupChurchIds, ancestorsByChurchId)) {
+          deduplicatedChildSet.add(t.churchName)
+          return false
+        }
+        return true
+      })
+
+  const trackedTenures = baseTenures.filter((t) => !t.noIncomeTracking)
+  const noIncomeTracking = trackedTenures.length === 0
+  const distinctCurrencies = Array.from(
+    new Set(
+      trackedTenures
+        .map((t) => t.currency?.trim().toUpperCase())
+        .filter((c): c is string => Boolean(c))
+    )
+  )
+  const isMultiCurrency = !noIncomeTracking && distinctCurrencies.length > 1
+  const resolvedCurrency = noIncomeTracking
+    ? null
+    : isMultiCurrency
+    ? 'USD'
+    : distinctCurrencies[0] ?? null
+
+  // For perWeekDedupe (CAREER_ALL), determine which churchIds are active in each (year, week)
+  // so an ancestor and descendant led in the *same* week never double-count.
+  const serviceWeekChurchIds = new Map<string, Set<string>>()
+  const bussingWeekChurchIds = new Map<string, Set<string>>()
+  if (perWeekDedupe) {
+    for (const t of sourceTenures) {
+      for (const pt of t.services) {
+        const wkKey = `${pt.year}-${pt.week}`
+        const set = serviceWeekChurchIds.get(wkKey) ?? new Set<string>()
+        set.add(t.churchId)
+        serviceWeekChurchIds.set(wkKey, set)
+      }
+      for (const pt of t.bussing) {
+        const wkKey = `${pt.year}-${pt.week}`
+        const set = bussingWeekChurchIds.get(wkKey) ?? new Set<string>()
+        set.add(t.churchId)
+        bussingWeekChurchIds.set(wkKey, set)
+      }
+    }
+  }
+
+  const serviceMap = new Map<string, LeaderTrendPoint>()
+  for (const tenure of baseTenures) {
+    for (const pt of tenure.services) {
+      const key = `${pt.year}-${pt.week}`
+      if (perWeekDedupe) {
+        const weekSet = serviceWeekChurchIds.get(key) ?? groupChurchIds
+        if (isChildOfAny(tenure.churchId, weekSet, ancestorsByChurchId)) {
+          deduplicatedChildSet.add(tenure.churchName)
+          continue
+        }
+      }
+
+      const rawDollar = toNumber(pt.dollarIncome, 0)
+      const ptIncome = tenure.noIncomeTracking
+        ? 0
+        : isMultiCurrency
+        ? rawDollar
+        : toNumber(pt.income, 0)
+
+      const current = serviceMap.get(key)
+      if (!current) {
+        serviceMap.set(key, {
+          ...pt,
+          id: `${id}-svc-${key}`,
+          income: noIncomeTracking ? null : Math.round(ptIncome * 100) / 100,
+          dollarIncome: noIncomeTracking ? null : Math.round(rawDollar * 100) / 100,
+          currency: resolvedCurrency,
+        })
+      } else {
+        current.attendance += pt.attendance
+        if (!noIncomeTracking) {
+          current.income =
+            Math.round(((current.income ?? 0) + ptIncome) * 100) / 100
+          current.dollarIncome =
+            Math.round(((current.dollarIncome ?? 0) + rawDollar) * 100) / 100
+        }
+        current.numberOfServices =
+          (current.numberOfServices ?? 0) + (pt.numberOfServices ?? 0)
+      }
+    }
+  }
+
+  const bussingMap = new Map<string, LeaderBussingTrendPoint>()
+  for (const tenure of baseTenures) {
+    for (const pt of tenure.bussing) {
+      const key = `${pt.year}-${pt.week}`
+      if (perWeekDedupe) {
+        const weekSet = bussingWeekChurchIds.get(key) ?? groupChurchIds
+        if (isChildOfAny(tenure.churchId, weekSet, ancestorsByChurchId)) {
+          deduplicatedChildSet.add(tenure.churchName)
+          continue
+        }
+      }
+
+      const current = bussingMap.get(key)
+      if (!current) {
+        bussingMap.set(key, {
+          ...pt,
+          id: `${id}-bus-${key}`,
+        })
+      } else {
+        current.attendance += pt.attendance
+        current.numberOfSprinters =
+          (current.numberOfSprinters ?? 0) + (pt.numberOfSprinters ?? 0)
+        current.numberOfUrvans =
+          (current.numberOfUrvans ?? 0) + (pt.numberOfUrvans ?? 0)
+        current.numberOfCars =
+          (current.numberOfCars ?? 0) + (pt.numberOfCars ?? 0)
+      }
+    }
+  }
+
+  const services = Array.from(serviceMap.values()).sort(
+    (a, b) => a.year * 100 + a.week - (b.year * 100 + b.week)
+  )
+  const bussing = Array.from(bussingMap.values()).sort(
+    (a, b) => a.year * 100 + a.week - (b.year * 100 + b.week)
+  )
+
+  const earliestStart =
+    sourceTenures
+      .map((t) => t.startedOn)
+      .filter((d): d is string => Boolean(d))
+      .sort()[0] ?? null
+
+  const allEnded = sourceTenures.every((t) => !t.isCurrent)
+  const latestEnd = allEnded
+    ? sourceTenures
+        .map((t) => t.endedOn)
+        .filter((d): d is string => Boolean(d))
+        .sort()
+        .pop() ?? null
+    : null
+
+  const scorecard = computeTenureScorecard({
+    services,
+    bussing,
+    tenureStart: earliestStart,
+    tenureEnd: latestEnd,
+    reportStart,
+    reportEnd,
+    noIncomeTracking,
+    isBacenta: false,
+  })
+
+  const uniqueChurchNames = Array.from(
+    new Set(sourceTenures.map((t) => t.churchName))
+  )
+
+  return {
+    id,
+    scopeType,
+    churchLevel,
+    currency: resolvedCurrency,
+    isMultiCurrency,
+    noIncomeTracking,
+    churchCount: uniqueChurchNames.length,
+    churchNames: uniqueChurchNames,
+    deduplicatedChildChurches: Array.from(deduplicatedChildSet),
+    services,
+    bussing,
+    scorecard,
+  }
+}
+
 export const computeCombinedRollups = (
   tenures: LeaderTenureTrend[],
   reportStart: string | null,
-  reportEnd: string | null
+  reportEnd: string | null,
+  ancestorsByChurchId: Map<string, string[]> = new Map()
 ): LeaderCombinedRollup[] => {
   const active = tenures.filter((t) => t.isCurrent && !t.isClosed)
-  const groups = new Map<string, LeaderTenureTrend[]>()
-
-  for (const t of active) {
-    const key = `${t.churchLevel}::${t.currency ?? 'DEFAULT'}::${String(
-      t.noIncomeTracking
-    )}`
-    const existing = groups.get(key) ?? []
-    existing.push(t)
-    groups.set(key, existing)
-  }
-
   const rollups: LeaderCombinedRollup[] = []
 
-  for (const [, group] of groups.entries()) {
-    if (group.length < 2) continue
-
-    const serviceMap = new Map<string, LeaderTrendPoint>()
-    for (const tenure of group) {
-      for (const pt of tenure.services) {
-        const key = `${pt.year}-${pt.week}`
-        const current = serviceMap.get(key)
-        if (!current) {
-          serviceMap.set(key, { ...pt, id: `rollup-${tenure.churchLevel}-${key}` })
-        } else {
-          current.attendance += pt.attendance
-          if (!tenure.noIncomeTracking) {
-            current.income =
-              Math.round(
-                ((current.income ?? 0) + (pt.income ?? 0)) * 100
-              ) / 100
-            current.dollarIncome =
-              Math.round(
-                ((current.dollarIncome ?? 0) + (pt.dollarIncome ?? 0)) * 100
-              ) / 100
-          }
-          current.numberOfServices =
-            (current.numberOfServices ?? 0) + (pt.numberOfServices ?? 0)
-        }
-      }
-    }
-
-    const bussingMap = new Map<string, LeaderBussingTrendPoint>()
-    for (const tenure of group) {
-      for (const pt of tenure.bussing) {
-        const key = `${pt.year}-${pt.week}`
-        const current = bussingMap.get(key)
-        if (!current) {
-          bussingMap.set(key, { ...pt, id: `rollup-bus-${tenure.churchLevel}-${key}` })
-        } else {
-          current.attendance += pt.attendance
-          current.numberOfSprinters =
-            (current.numberOfSprinters ?? 0) + (pt.numberOfSprinters ?? 0)
-          current.numberOfUrvans =
-            (current.numberOfUrvans ?? 0) + (pt.numberOfUrvans ?? 0)
-          current.numberOfCars =
-            (current.numberOfCars ?? 0) + (pt.numberOfCars ?? 0)
-        }
-      }
-    }
-
-    const services = Array.from(serviceMap.values()).sort(
-      (a, b) => a.year * 100 + a.week - (b.year * 100 + b.week)
-    )
-    const bussing = Array.from(bussingMap.values()).sort(
-      (a, b) => a.year * 100 + a.week - (b.year * 100 + b.week)
-    )
-
-    const earliestStart =
-      group
-        .map((t) => t.startedOn)
-        .filter((d): d is string => Boolean(d))
-        .sort()[0] ?? null
-
-    const first = group[0]
-    const scorecard = computeTenureScorecard({
-      services,
-      bussing,
-      tenureStart: earliestStart,
-      tenureEnd: null,
+  // 1. All active churches combined (across levels, currencies, and deduped hierarchy)
+  if (active.length >= 2) {
+    const activeAll = buildRollupFromTenures({
+      id: 'combined-active-all',
+      scopeType: 'ACTIVE_ALL',
+      churchLevel: 'Combined',
+      sourceTenures: active,
+      perWeekDedupe: false,
       reportStart,
       reportEnd,
-      noIncomeTracking: first.noIncomeTracking,
-      isBacenta: false,
+      ancestorsByChurchId,
     })
+    if (activeAll) rollups.push(activeAll)
+  }
 
-    rollups.push({
-      id: `combined-${first.churchLevel}-${first.currency ?? 'default'}`,
-      churchLevel: first.churchLevel,
-      currency: first.currency,
-      noIncomeTracking: first.noIncomeTracking,
-      churchCount: group.length,
-      churchNames: group.map((t) => t.churchName),
-      services,
-      bussing,
-      scorecard,
+  // 2. Full career rollup whenever there are past tenures or multiple tenures beyond ACTIVE_ALL
+  const hasPastOrExtra =
+    tenures.length >= 2 &&
+    (tenures.length !== active.length || active.length < 2)
+  if (hasPastOrExtra) {
+    const careerAll = buildRollupFromTenures({
+      id: 'combined-career-all',
+      scopeType: 'CAREER_ALL',
+      churchLevel: 'All Tenures',
+      sourceTenures: tenures,
+      perWeekDedupe: true,
+      reportStart,
+      reportEnd,
+      ancestorsByChurchId,
     })
+    if (careerAll) rollups.push(careerAll)
+  }
+
+  // 3. Per-level active groups when leader spans multiple levels and has 2+ churches at a single level
+  const distinctActiveLevels = new Set(active.map((t) => t.churchLevel))
+  if (distinctActiveLevels.size > 1) {
+    const byLevel = new Map<string, LeaderTenureTrend[]>()
+    for (const t of active) {
+      const list = byLevel.get(t.churchLevel) ?? []
+      list.push(t)
+      byLevel.set(t.churchLevel, list)
+    }
+    for (const [level, group] of byLevel.entries()) {
+      if (group.length < 2) continue
+      const levelRollup = buildRollupFromTenures({
+        id: `combined-level-${level}`,
+        scopeType: 'LEVEL_GROUP',
+        churchLevel: level,
+        sourceTenures: group,
+        perWeekDedupe: false,
+        reportStart,
+        reportEnd,
+        ancestorsByChurchId,
+      })
+      if (levelRollup) rollups.push(levelRollup)
+    }
   }
 
   return rollups

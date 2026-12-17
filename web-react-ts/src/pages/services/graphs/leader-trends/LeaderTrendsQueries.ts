@@ -56,13 +56,18 @@ export type LeaderTenureTrend = {
   scorecard: LeaderTenureScorecard
 }
 
+export type CombinedRollupScopeType = 'ACTIVE_ALL' | 'CAREER_ALL' | 'LEVEL_GROUP'
+
 export type LeaderCombinedRollup = {
   id: string
+  scopeType: CombinedRollupScopeType
   churchLevel: string
   currency: string | null
+  isMultiCurrency: boolean
   noIncomeTracking: boolean
   churchCount: number
   churchNames: string[]
+  deduplicatedChildChurches: string[]
   services: LeaderTrendPoint[]
   bussing: LeaderBussingTrendPoint[]
   scorecard: LeaderTenureScorecard
@@ -185,11 +190,14 @@ export const LEADER_TRENDS_REPORT = gql`
       }
       combinedRollups {
         id
+        scopeType
         churchLevel
         currency
+        isMultiCurrency
         noIncomeTracking
         churchCount
         churchNames
+        deduplicatedChildChurches
         services {
           id
           week

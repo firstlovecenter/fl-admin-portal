@@ -56,11 +56,14 @@ type LeaderTenureTrend {
 
 type LeaderCombinedRollup {
   id: ID!
+  scopeType: String!
   churchLevel: String!
   currency: String
+  isMultiCurrency: Boolean!
   noIncomeTracking: Boolean!
   churchCount: Int!
   churchNames: [String!]!
+  deduplicatedChildChurches: [String!]!
   services: [LeaderTrendPoint!]!
   bussing: [LeaderBussingTrendPoint!]!
   scorecard: LeaderTenureScorecard!

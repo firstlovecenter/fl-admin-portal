@@ -2389,7 +2389,28 @@
         "weeks": "Wochen",
         "avgAttendance": "Start → Aktuell Ø",
         "growth": "Wachstum"
-      }
+      },
+      "activeAllRollupLabel": "Alle aktiven Gemeinden ({{count}})",
+      "careerAllRollupLabel": "Alle Amtszeiten · Verlauf ({{count}})",
+      "multiCurrencyNote": "Währungsübergreifend in USD konsolidiert.",
+      "deduplicatedChildrenNote": "Übergeordnet bereits gezählte Untergemeinden: {{churches}}",
+      "bankingInlineHint": "{{active}}/{{elapsed}} Wo. · Einzahlung: {{banking}}%",
+      "scopeDetailsTitle": "Bereichsdetails",
+      "includedChurchesLabel": "Enthaltene Gemeinden:",
+      "multipleChurchesBadge": "Kombiniert",
+      "leadersCountLabel": "Leiter",
+      "rangeMetricAttendance": "Besucher",
+      "rangeMetricIncome": "Einnahmen",
+      "exportPdf": "PDF exportieren",
+      "printTitle": "Leiter-Trends Gesamtbericht",
+      "printAction": "Drucken / Als PDF speichern",
+      "backToReport": "Zurück zum Bericht",
+      "generatedOn": "Erstellt am",
+      "weeklyBreakdownTitle": "Wochenübersicht",
+      "weekColumn": "Woche",
+      "serviceAttendanceColumn": "Gottesdienst",
+      "incomeColumn": "Einnahmen",
+      "bussingAttendanceColumn": "Busfahrt"
     }
   },
   "nav": {

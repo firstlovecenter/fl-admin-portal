@@ -118,6 +118,7 @@ describe('LeaderTrendsHub', () => {
       __typename: 'Member',
     })
     expect(mockNavigate).toHaveBeenCalledWith('/member/trends?memberId=leader-1')
+    expect(screen.getByText('Combined')).toBeInTheDocument()
   })
 
   it('toggles include former leaders filter', async () => {

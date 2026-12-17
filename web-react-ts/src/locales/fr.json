@@ -2389,7 +2389,28 @@
         "weeks": "Semaines",
         "avgAttendance": "Moy. début → actuelle",
         "growth": "Croissance"
-      }
+      },
+      "activeAllRollupLabel": "Toutes les églises actives ({{count}})",
+      "careerAllRollupLabel": "Tous les mandats · Parcours ({{count}})",
+      "multiCurrencyNote": "Consolidé en USD sur plusieurs devises.",
+      "deduplicatedChildrenNote": "Églises filles déjà incluses via le parent : {{churches}}",
+      "bankingInlineHint": "{{active}}/{{elapsed}} sem. · Banque : {{banking}}%",
+      "scopeDetailsTitle": "Détails du périmètre",
+      "includedChurchesLabel": "Églises incluses :",
+      "multipleChurchesBadge": "Combiné",
+      "leadersCountLabel": "responsables",
+      "rangeMetricAttendance": "Présence",
+      "rangeMetricIncome": "Revenus",
+      "exportPdf": "Exporter en PDF",
+      "printTitle": "Rapport des tendances du responsable",
+      "printAction": "Imprimer / Enregistrer PDF",
+      "backToReport": "Retour au rapport",
+      "generatedOn": "Généré le",
+      "weeklyBreakdownTitle": "Détail hebdomadaire",
+      "weekColumn": "Semaine",
+      "serviceAttendanceColumn": "Présence culte",
+      "incomeColumn": "Revenus",
+      "bussingAttendanceColumn": "Présence transport"
     }
   },
   "nav": {

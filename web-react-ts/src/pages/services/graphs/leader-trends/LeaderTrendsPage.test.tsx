@@ -78,6 +78,37 @@ const fullReportMock = {
         endDate: null,
         tenures: [
           {
+            serviceLogId: 'log-gov-1',
+            churchId: 'gov-1',
+            churchName: 'Hope Governorship',
+            churchLevel: 'Governorship',
+            priority: 6,
+            isCurrent: true,
+            isClosed: false,
+            startedOn: '2025-01-01',
+            endedOn: null,
+            currency: 'GHS',
+            noIncomeTracking: false,
+            services: [
+              {
+                id: 'agg-1',
+                week: 2,
+                year: 2026,
+                date: '2026-01-11',
+                attendance: 120,
+                income: 1200,
+                dollarIncome: 100,
+                currency: 'GHS',
+                numberOfServices: 4,
+              },
+            ],
+            bussing: [],
+            scorecard: makeScorecard({
+              currentAvgAttendance: 120,
+              bankingCompliancePct: null,
+            }),
+          },
+          {
             serviceLogId: 'log-bac-1',
             churchId: 'bac-1',
             churchName: 'Grace Bacenta',
@@ -127,65 +158,34 @@ const fullReportMock = {
             ],
             scorecard: makeScorecard(),
           },
-          {
-            serviceLogId: 'log-bac-2',
-            churchId: 'bac-2',
-            churchName: 'Faith Bacenta',
-            churchLevel: 'Bacenta',
-            priority: 7,
-            isCurrent: true,
-            isClosed: false,
-            startedOn: '2025-06-01',
-            endedOn: null,
-            currency: 'GHS',
-            noIncomeTracking: false,
-            services: [
-              {
-                id: 'sr-3',
-                week: 2,
-                year: 2026,
-                date: '2026-01-11',
-                attendance: 18,
-                income: 150,
-                dollarIncome: 15,
-                currency: 'GHS',
-                numberOfServices: 1,
-              },
-            ],
-            bussing: [],
-            scorecard: makeScorecard({
-              weeksActive: 1,
-              elapsedWeeks: 1,
-              currentAvgAttendance: 18,
-              attendanceGrowthPct: null,
-              bankingCompliancePct: 100,
-            }),
-          },
         ],
         combinedRollups: [
           {
-            id: 'combined-Bacenta-GHS',
-            churchLevel: 'Bacenta',
-            currency: 'GHS',
+            id: 'combined-active-all',
+            scopeType: 'ACTIVE_ALL',
+            churchLevel: 'Combined',
+            currency: 'USD',
+            isMultiCurrency: true,
             noIncomeTracking: false,
             churchCount: 2,
-            churchNames: ['Grace Bacenta', 'Faith Bacenta'],
+            churchNames: ['Hope Governorship', 'Grace Bacenta'],
+            deduplicatedChildChurches: ['Grace Bacenta'],
             services: [
               {
                 id: 'r-2',
                 week: 2,
                 year: 2026,
                 date: '2026-01-11',
-                attendance: 50,
-                income: 500,
-                dollarIncome: 50,
-                currency: 'GHS',
-                numberOfServices: 2,
+                attendance: 120,
+                income: 100,
+                dollarIncome: 100,
+                currency: 'USD',
+                numberOfServices: 4,
               },
             ],
             bussing: [],
             scorecard: makeScorecard({
-              currentAvgAttendance: 50,
+              currentAvgAttendance: 120,
               bankingCompliancePct: null,
             }),
           },
@@ -214,10 +214,11 @@ const customRangeMock = {
           {
             ...fullReportMock.result.data.leaderTrends.tenures[0],
             scorecard: makeScorecard({
-              currentAvgAttendance: 45,
+              currentAvgAttendance: 145,
               weeksActive: 2,
               elapsedWeeks: 3,
               serviceSubmissionRatePct: 66.7,
+              bankingCompliancePct: null,
             }),
           },
         ],
@@ -257,31 +258,44 @@ describe('LeaderTrendsPage', () => {
     cleanup()
   })
 
-  it('renders leader scorecard, switches between combined rollup and full range view', async () => {
+  it('defaults to combined active rollup, shows transparency notes, switches to Full Range and opens print URL on Export PDF', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
     renderPage()
 
     expect(
       (await screen.findAllByText('Submission Rate')).length
     ).toBeGreaterThan(0)
-    expect(screen.getAllByText(/Ps\. Kwame Mensah/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Banking Compliance').length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole('button', { name: /All Active Churches \(2\)/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/Consolidated in USD across multiple currencies/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/Child churches already counted via parent: Grace Bacenta/i)
+    ).toBeInTheDocument()
 
     const user = userEvent.setup()
 
-    // Select combined rollup
-    await user.click(screen.getByText(/Combined Bacenta \(2\)/i))
-    expect(
-      screen.getByText(/Combining: Grace Bacenta, Faith Bacenta/i)
-    ).toBeInTheDocument()
-
-    // Switch chart mode to Full Range
+    // Switch chart mode to Full Range & toggle to Income
     await user.click(screen.getByRole('button', { name: /Full Range/i }))
     expect(screen.getByTestId('area-chart')).toBeInTheDocument()
+
+    // Click Export PDF button
+    await user.click(screen.getByRole('button', { name: /Export PDF/i }))
+    expect(openSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '/member/trends/print?memberId=leader-1&scope=combined-active-all'
+      ),
+      '_blank',
+      'noopener,noreferrer'
+    )
 
     // Click career track record row for Grace Bacenta
     const table = screen.getByRole('table')
     await user.click(within(table).getByText('Grace Bacenta'))
-    expect(screen.getByText('Grace Bacenta (Bacenta)')).toBeInTheDocument()
+    expect(screen.getAllByText(/Banking: 83\.3%/i).length).toBeGreaterThan(0)
+    openSpy.mockRestore()
   })
 
   it('validates custom date range and refetches with valid dates', async () => {

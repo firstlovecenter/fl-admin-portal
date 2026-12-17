@@ -2389,7 +2389,28 @@
         "weeks": "Semanas",
         "avgAttendance": "Média inicial → atual",
         "growth": "Crescimento"
-      }
+      },
+      "activeAllRollupLabel": "Todas as igrejas ativas ({{count}})",
+      "careerAllRollupLabel": "Todos os mandatos · Histórico ({{count}})",
+      "multiCurrencyNote": "Consolidado em USD entre múltiplas moedas.",
+      "deduplicatedChildrenNote": "Igrejas filhas já contabilizadas via superior: {{churches}}",
+      "bankingInlineHint": "{{active}}/{{elapsed}} sem. · Banco: {{banking}}%",
+      "scopeDetailsTitle": "Detalhes do escopo",
+      "includedChurchesLabel": "Igrejas incluídas:",
+      "multipleChurchesBadge": "Combinado",
+      "leadersCountLabel": "líderes",
+      "rangeMetricAttendance": "Presença",
+      "rangeMetricIncome": "Receitas",
+      "exportPdf": "Exportar PDF",
+      "printTitle": "Relatório executivo de tendências do líder",
+      "printAction": "Imprimir / Salvar PDF",
+      "backToReport": "Voltar ao relatório",
+      "generatedOn": "Gerado em",
+      "weeklyBreakdownTitle": "Detalhamento semanal",
+      "weekColumn": "Semana",
+      "serviceAttendanceColumn": "Presença culto",
+      "incomeColumn": "Receitas",
+      "bussingAttendanceColumn": "Presença transporte"
     }
   },
   "nav": {

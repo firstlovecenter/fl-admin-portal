@@ -56,13 +56,18 @@ export interface LeaderTenureTrend {
   scorecard: LeaderTenureScorecard
 }
 
+export type CombinedRollupScopeType = 'ACTIVE_ALL' | 'CAREER_ALL' | 'LEVEL_GROUP'
+
 export interface LeaderCombinedRollup {
   id: string
+  scopeType: CombinedRollupScopeType
   churchLevel: string
   currency: string | null
+  isMultiCurrency: boolean
   noIncomeTracking: boolean
   churchCount: number
   churchNames: string[]
+  deduplicatedChildChurches: string[]
   services: LeaderTrendPoint[]
   bussing: LeaderBussingTrendPoint[]
   scorecard: LeaderTenureScorecard
@@ -128,6 +133,7 @@ export interface RawTenureRow {
   nextLogStartedOn: unknown
   campusCurrency: string | null
   noIncomeTracking: boolean
+  ancestorChurchIds: string[]
 }
 
 export interface RawAggregateServiceRow {
