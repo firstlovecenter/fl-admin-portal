@@ -31,16 +31,27 @@ const makeMockContext = (opts: {
   }>
   executeReadImpl?: (cypher: string, params: Record<string, unknown>) => unknown
 }) => {
+  let inFlight = false
   const executeRead = jest.fn(async (cb: (tx: any) => Promise<unknown>) => {
-    const tx = {
-      run: jest.fn(async (cypher: string, params: Record<string, unknown>) => {
-        if (opts.executeReadImpl) {
-          return opts.executeReadImpl(cypher, params)
-        }
-        return { records: [] }
-      }),
+    if (inFlight) {
+      throw new Error(
+        'You cannot begin a transaction on a session with ongoing work; either run from within an existing transaction or use a different session.'
+      )
     }
-    return cb(tx)
+    inFlight = true
+    try {
+      const tx = {
+        run: jest.fn(async (cypher: string, params: Record<string, unknown>) => {
+          if (opts.executeReadImpl) {
+            return opts.executeReadImpl(cypher, params)
+          }
+          return { records: [] }
+        }),
+      }
+      return await cb(tx)
+    } finally {
+      inFlight = false
+    }
   })
 
   const session = jest.fn(() => ({
@@ -304,6 +315,99 @@ describe('leaderTrends resolvers — happy paths', () => {
     expect(report.combinedRollups[0].churchCount).toBe(2)
     expect(report.combinedRollups[0].services[0].attendance).toBe(35)
     expect(report.combinedRollups[0].services[0].income).toBe(300)
+  })
+
+  it('fetches both Bacenta and higher-church logs within a single read transaction without overlapping session work', async () => {
+    const { context, executeRead } = makeMockContext({
+      roles: ['adminDenomination'],
+      servantTrees: [
+        {
+          type: 'IS_ADMIN_FOR',
+          level: 'Denomination',
+          churchId: 'denom-1',
+          churchName: 'FLC',
+          reach: ['denom-1', 'gov-1', 'bac-1'],
+        },
+      ],
+      executeReadImpl: (cypher: string) => {
+        if (cypher.includes('head(collect(title.name)) AS currentTitle')) {
+          return {
+            records: [
+              makeRecord({
+                id: 'leader-2',
+                firstName: 'Ama',
+                lastName: 'Boateng',
+                pictureUrl: null,
+                currentTitle: 'Reverend',
+                gender: 'Female',
+              }),
+            ],
+          }
+        }
+        if (cypher.includes('labels(church) AS churchLabels')) {
+          return {
+            records: [
+              makeRecord({
+                serviceLogId: 'log-gov-1',
+                churchId: 'gov-1',
+                churchName: 'Hope Governorship',
+                churchLabels: ['Governorship'],
+                priority: 6,
+                isCurrent: true,
+                startedOn: '2025-01-01',
+                endedAt: null,
+                nextLogStartedOn: null,
+                campusCurrency: 'GHS',
+                noIncomeTracking: false,
+              }),
+              makeRecord({
+                serviceLogId: 'log-bac-1',
+                churchId: 'bac-1',
+                churchName: 'Grace Bacenta',
+                churchLabels: ['Bacenta'],
+                priority: 7,
+                isCurrent: false,
+                startedOn: '2024-01-01',
+                endedAt: '2024-12-31',
+                nextLogStartedOn: null,
+                campusCurrency: 'GHS',
+                noIncomeTracking: false,
+              }),
+            ],
+          }
+        }
+        if (cypher.includes('HAS_SERVICE_AGGREGATE')) {
+          return {
+            records: [
+              makeRecord({
+                serviceLogId: 'log-gov-1',
+                id: 'gov-1-2025-2',
+                week: 2,
+                year: 2025,
+                attendance: 120,
+                income: 1200,
+                dollarIncome: 100,
+                currency: 'GHS',
+                numberOfServices: 4,
+                recomputedAt: '2025-01-12T10:00:00Z',
+              }),
+            ],
+          }
+        }
+        if (cypher.includes('HAS_BUSSING_AGGREGATE')) {
+          return { records: [] }
+        }
+        return { records: [] }
+      },
+    })
+
+    const report = await leaderTrends(null, { memberId: 'leader-2' }, context)
+
+    expect(report.tenures).toHaveLength(2)
+    expect(report.tenures[0].churchName).toBe('Hope Governorship')
+    expect(report.tenures[0].services[0].attendance).toBe(120)
+    // 1: profile, 2: tenures, 3: sequential batch for services/bussing
+    expect(executeRead).toHaveBeenCalledTimes(3)
   })
 
   it('disconnectChurchLeader Cypher stamps endedAt on old CURRENT_HISTORY log', () => {

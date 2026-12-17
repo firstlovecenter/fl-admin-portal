@@ -159,36 +159,35 @@ const leaderTrends = async (
     const higherServicesByLog = new Map<string, RawAggregateServiceRow[]>()
     const higherBussingByLog = new Map<string, RawAggregateBussingRow[]>()
 
-    const [bacSvcRes, bacBusRes, highSvcRes, highBusRes] = await Promise.all([
-      bacentaLogIds.length
-        ? session.executeRead((tx) =>
-            tx.run(LEADER_TRENDS_CYPHER.getBacentaLogServices, {
+    const { bacSvcRes, bacBusRes, highSvcRes, highBusRes } =
+      await session.executeRead(async (tx) => {
+        const bacSvc = bacentaLogIds.length
+          ? await tx.run(LEADER_TRENDS_CYPHER.getBacentaLogServices, {
               logIds: bacentaLogIds,
             })
-          )
-        : Promise.resolve(null),
-      bacentaLogIds.length
-        ? session.executeRead((tx) =>
-            tx.run(LEADER_TRENDS_CYPHER.getBacentaLogBussing, {
+          : null
+        const bacBus = bacentaLogIds.length
+          ? await tx.run(LEADER_TRENDS_CYPHER.getBacentaLogBussing, {
               logIds: bacentaLogIds,
             })
-          )
-        : Promise.resolve(null),
-      higherLogIds.length
-        ? session.executeRead((tx) =>
-            tx.run(LEADER_TRENDS_CYPHER.getHigherChurchLogServices, {
+          : null
+        const highSvc = higherLogIds.length
+          ? await tx.run(LEADER_TRENDS_CYPHER.getHigherChurchLogServices, {
               logIds: higherLogIds,
             })
-          )
-        : Promise.resolve(null),
-      higherLogIds.length
-        ? session.executeRead((tx) =>
-            tx.run(LEADER_TRENDS_CYPHER.getHigherChurchLogBussing, {
+          : null
+        const highBus = higherLogIds.length
+          ? await tx.run(LEADER_TRENDS_CYPHER.getHigherChurchLogBussing, {
               logIds: higherLogIds,
             })
-          )
-        : Promise.resolve(null),
-    ])
+          : null
+        return {
+          bacSvcRes: bacSvc,
+          bacBusRes: bacBus,
+          highSvcRes: highSvc,
+          highBusRes: highBus,
+        }
+      })
 
     bacSvcRes?.records.forEach((r) => {
       const logId = String(r.get('serviceLogId'))
