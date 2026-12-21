@@ -54,13 +54,16 @@ const uploadMutations = {
     },
     context: Context
   ) => {
+    // SYN-297 — executeRead, not an auto-commit session.run(): only managed
+    // transactions get the driver's transient-error retries, so a Neo4j
+    // restart (ServiceUnavailable: "No routing servers available") is retried
+    // for maxTransactionRetryTime instead of failing the upload outright.
+    const session = context.executionContext.session()
     try {
-      // Get current user from JWT context
-      const session = context.executionContext.session()
-
-      const currentUserResult = await session.run(
-        'MATCH (member:Active:Member {id: $id}) RETURN member',
-        { id: context.jwt?.userId }
+      const currentUserResult = await session.executeRead((tx) =>
+        tx.run('MATCH (member:Active:Member {id: $id}) RETURN member', {
+          id: context.jwt?.userId,
+        })
       )
 
       if (currentUserResult.records.length === 0) {
@@ -144,6 +147,8 @@ const uploadMutations = {
       throw new Error(
         error instanceof Error ? error.message : 'Failed to generate upload URL'
       )
+    } finally {
+      await session.close()
     }
   },
 }
