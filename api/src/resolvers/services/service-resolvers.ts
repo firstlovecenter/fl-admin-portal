@@ -75,10 +75,11 @@ export const checkServantHasCurrentHistory = async (
       lastName: getServantAndChurch.records[0]?.get('lastName'),
     }
 
-    if (Object.keys(servantAndChurch).length === 0) {
-      throw new Error(
-        'You must set a leader over this church before you can fill this form'
-      )
+    // SYN-303: no row means no active leader — refuse instead of handing
+    // makeServantCypher undefined ids. (Checking Object.keys(...).length
+    // never fired: the object always has its six keys.)
+    if (!servantAndChurch.servantId || !servantAndChurch.churchId) {
+      throw badRequest(errorMessage.no_leader_for_service)
     }
 
     await makeServantCypher({
@@ -352,6 +353,13 @@ const serviceMutation = {
           tx.run(getServantAndChurchCypher, args)
         )
       )
+
+      // SYN-303: same no-active-leader guard as checkServantHasCurrentHistory
+      // (BAD_USER_INPUT, so it logs at WARN per SYN-253).
+      if (!getServantAndChurch.servantId || !getServantAndChurch.churchId) {
+        await session.close()
+        throw badRequest(errorMessage.no_leader_for_service)
+      }
 
       await makeServantCypher({
         context,
