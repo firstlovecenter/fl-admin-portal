@@ -66,6 +66,20 @@ const getNotificationLambdaName = async (): Promise<string> => {
 }
 
 /**
+ * Read the provider's quota code (e.g. `daily_quota_exceeded`,
+ * `rate_limit_exceeded`) from a notify-service error body so the log tells a
+ * spent daily allowance apart from a short throttle. The code carries no PII.
+ */
+const quotaCode = (body: unknown): string => {
+  try {
+    const parsed = typeof body === 'string' ? JSON.parse(body) : body
+    return parsed?.data?.code ?? 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
+/**
  * Send a notification (email or SMS) via the FLC notification service Lambda.
  * Routes to the requested resource (`/send-email` or `/send-sms`) on the
  * env-aware Lambda, authenticated with FLC_NOTIFY_KEY.
@@ -120,6 +134,17 @@ const invokeNotificationLambda = async (
       if (response.StatusCode === 200 && result.statusCode === 200) {
         console.log('[Notification] Notification sent successfully')
         return true
+      }
+      // SYN-300: 429 = the email provider's allowance is used up
+      // (flc-notify-service#10). Every email caller sends after its write has
+      // landed, so skip the email rather than 500 the mutation. SMS still
+      // throws: OTP and payment callers must know the message never left.
+      if (resource === '/send-email' && result.statusCode === 429) {
+        console.warn(
+          '[Notification] Email skipped, provider quota:',
+          quotaCode(result.body)
+        )
+        return false
       }
       // SYN-253: rethrow only — the GraphQL error logger (or the caller that
       // swallows the error) logs the failure once, at the point it is handled.
