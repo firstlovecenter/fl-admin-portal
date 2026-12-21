@@ -17,12 +17,25 @@ jest.mock('../secrets', () => ({
   loadSecrets: () => mockLoadSecrets(),
 }))
 
-import { sendBulkSMS, toSmsRecipient } from './notify'
+import {
+  sendBulkSMS,
+  sendServantPromotionEmail,
+  sendServantRemovalEmail,
+  toSmsRecipient,
+} from './notify'
 
-const lambdaResponse = (statusCode: number) => ({
+const lambdaResponse = (statusCode: number, body?: string) => ({
   StatusCode: 200,
-  Payload: new TextEncoder().encode(JSON.stringify({ statusCode })),
+  Payload: new TextEncoder().encode(JSON.stringify({ statusCode, body })),
 })
+
+// The notify service's 429 body for a spent email allowance (SYN-300).
+const quotaBody = (code: string) =>
+  JSON.stringify({
+    success: false,
+    error: 'Email quota exceeded',
+    data: { provider: 'resend', code },
+  })
 
 beforeEach(() => {
   mockLoadSecrets.mockResolvedValue({
@@ -181,6 +194,119 @@ describe('SYN-242: sendBulkSMS', () => {
 
     await expect(sendBulkSMS(['0241234567'], 'hi')).rejects.toThrow(
       'Error sending notification via Lambda'
+    )
+  })
+})
+
+/**
+ * SYN-300 — MakeBacentaLeader / RemoveBacentaLeader / CreateBacenta failed
+ * with "Notification sending failed: status 502" when the email provider's
+ * sending allowance ran out, after the leader change was already written.
+ * The notify service now answers 429 for that (flc-notify-service#10); the
+ * email is skipped instead of failing the mutation. Addresses are synthetic.
+ */
+describe('SYN-300: email quota exhaustion', () => {
+  let warnSpy: jest.SpyInstance
+
+  const sendPromotion = () =>
+    sendServantPromotionEmail(
+      'leader@example.test',
+      'Test',
+      'Leader',
+      'Bacenta',
+      'Leader',
+      'Test Bacenta',
+      'https://help.example.test'
+    )
+
+  beforeEach(() => {
+    mockSend.mockReset()
+    jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('SYN-300: a 429 on a promotion email resolves false instead of throwing', async () => {
+    mockSend.mockResolvedValue(
+      lambdaResponse(429, quotaBody('daily_quota_exceeded'))
+    )
+
+    await expect(sendPromotion()).resolves.toBe(false)
+  })
+
+  it('SYN-300: a 429 on a removal email resolves false instead of throwing', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(429))
+
+    await expect(
+      sendServantRemovalEmail(
+        'leader@example.test',
+        'Test',
+        'Leader',
+        'Governorship',
+        'Leader',
+        'Test Governorship'
+      )
+    ).resolves.toBe(false)
+  })
+
+  it.each(['daily_quota_exceeded', 'rate_limit_exceeded'])(
+    'SYN-300: logs the provider code %s at WARN',
+    async (code) => {
+      mockSend.mockResolvedValue(lambdaResponse(429, quotaBody(code)))
+
+      await expect(sendPromotion()).resolves.toBe(false)
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[Notification] Email skipped, provider quota:',
+        code
+      )
+    }
+  )
+
+  it.each([
+    ['no body', undefined],
+    ['a body that is not JSON', 'Too Many Requests'],
+  ])(
+    'SYN-300: a 429 with %s still skips, logging code unknown',
+    async (_l, body) => {
+      mockSend.mockResolvedValue(lambdaResponse(429, body))
+
+      await expect(sendPromotion()).resolves.toBe(false)
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[Notification] Email skipped, provider quota:',
+        'unknown'
+      )
+    }
+  )
+
+  it('SYN-300: the skip warning never contains the recipient address', async () => {
+    mockSend.mockResolvedValue(
+      lambdaResponse(429, quotaBody('daily_quota_exceeded'))
+    )
+
+    await sendPromotion()
+
+    expect(JSON.stringify(warnSpy.mock.calls)).not.toContain(
+      'leader@example.test'
+    )
+  })
+
+  it('SYN-300: any other email failure still throws', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(502))
+
+    await expect(sendPromotion()).rejects.toThrow(
+      'Error sending notification via Lambda: Notification sending failed: status 502'
+    )
+  })
+
+  it('SYN-300: a 429 on an SMS still throws — callers rely on it', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(429))
+
+    await expect(sendBulkSMS(['0241234567'], 'hi')).rejects.toThrow(
+      'Notification sending failed: status 429'
     )
   })
 })
