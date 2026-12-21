@@ -25,7 +25,8 @@ type Member @node @mutation(operations: []) {
       """
       columnName: "currentTitle"
     )
-  nameWithTitle: String @customResolver(requires: "firstName, lastName")
+  # Resolver looks gender/title up by id, so id must be required (SYN-298).
+  nameWithTitle: String @customResolver(requires: "id, firstName, lastName")
   email: String
   phoneNumber: String
   whatsappNumber: String!

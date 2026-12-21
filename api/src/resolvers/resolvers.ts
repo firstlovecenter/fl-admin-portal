@@ -190,40 +190,44 @@ const resolvers = {
     nameWithTitle: async (source: Member, args: unknown, context: Context) => {
       const session = context.executionContext.session()
 
-      const res = await session.run(
-        `MATCH (member:Member {id: $id})-[:HAS_GENDER]->(gender:Gender)
+      try {
+        const res = await session.run(
+          `MATCH (member:Member {id: $id})-[:HAS_GENDER]->(gender:Gender)
           MATCH (member)-[:HAS_TITLE]->(title:Title)
           RETURN member AS member, gender.gender AS gender, title.name AS title, title.priority AS priority ORDER BY priority DESC LIMIT 1`,
-        {
-          id: source.id,
+          {
+            id: source.id,
+          }
+        )
+
+        const gender = res.records[0]?.get('gender')
+        const title = res.records[0]?.get('title') ?? ''
+        let shortTitle = ''
+
+        if (title === 'Bishop') {
+          shortTitle = 'Bishop'
         }
-      )
+        if (title === 'Bishop' && gender === 'Female') {
+          shortTitle = 'Mother'
+        }
 
-      const gender = res.records[0]?.get('gender')
-      const title = res.records[0]?.get('title') ?? ''
-      let shortTitle = ''
+        if (title === 'Reverend') {
+          shortTitle = 'Rev.'
+        }
+        if (title === 'Reverend' && gender === 'Female') {
+          shortTitle = 'LR'
+        }
+        if (title === 'Pastor') {
+          shortTitle = 'Ps.'
+        }
+        if (title === 'Pastor' && gender === 'Female') {
+          shortTitle = 'LP'
+        }
 
-      if (title === 'Bishop') {
-        shortTitle = 'Bishop'
+        return `${shortTitle} ${source.firstName} ${source.lastName}`
+      } finally {
+        await session.close()
       }
-      if (title === 'Bishop' && gender === 'Female') {
-        shortTitle = 'Mother'
-      }
-
-      if (title === 'Reverend') {
-        shortTitle = 'Rev.'
-      }
-      if (title === 'Reverend' && gender === 'Female') {
-        shortTitle = 'LR'
-      }
-      if (title === 'Pastor') {
-        shortTitle = 'Ps.'
-      }
-      if (title === 'Pastor' && gender === 'Female') {
-        shortTitle = 'LP'
-      }
-
-      return `${shortTitle} ${source.firstName} ${source.lastName}`
     },
     ...mapsResolvers.Member,
   },
