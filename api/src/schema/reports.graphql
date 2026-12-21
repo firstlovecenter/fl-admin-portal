@@ -127,122 +127,126 @@ type ServiceRecordDetail @node @mutation(operations: []) {
   bankedByPhone: String
 }
 
+# Every report resolver runs its Cypher on the parent's id, which the library
+# only projects if the query selects it — a query that omits `id` sent no $id
+# and Neo4j refused with "Expected parameter(s): id". `requires: "id"` makes
+# the library fetch it regardless (SYN-305; same class as SYN-298).
 extend type Bacenta {
-  directoryReport: [DirectoryReportEntry!]!
+  directoryReport: [DirectoryReportEntry!]! @customResolver(requires: "id")
   servicesHeldReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   weekdayIncomeBussingReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   weekdayServiceRecordsReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [ServiceRecordDetail!]!
+  ): [ServiceRecordDetail!]! @customResolver(requires: "id")
   subChurchesReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
 }
 
 extend type Governorship {
-  directoryReport: [DirectoryReportEntry!]!
+  directoryReport: [DirectoryReportEntry!]! @customResolver(requires: "id")
   servicesHeldReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   weekdayIncomeBussingReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
 }
 
 extend type Council {
-  directoryReport: [DirectoryReportEntry!]!
+  directoryReport: [DirectoryReportEntry!]! @customResolver(requires: "id")
   servicesHeldReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   weekdayIncomeBussingReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReportAtLevel(
     startWeekKey: Int!
     endWeekKey: Int!
     targetLevel: String!
-  ): [WeeklyChurchReportEntryWithAncestors!]!
+  ): [WeeklyChurchReportEntryWithAncestors!]! @customResolver(requires: "id")
 }
 
 extend type Stream {
-  directoryReport: [DirectoryReportEntry!]!
+  directoryReport: [DirectoryReportEntry!]! @customResolver(requires: "id")
   servicesHeldReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   weekdayIncomeBussingReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReportAtLevel(
     startWeekKey: Int!
     endWeekKey: Int!
     targetLevel: String!
-  ): [WeeklyChurchReportEntryWithAncestors!]!
+  ): [WeeklyChurchReportEntryWithAncestors!]! @customResolver(requires: "id")
 }
 
 extend type Campus {
-  directoryReport: [DirectoryReportEntry!]!
+  directoryReport: [DirectoryReportEntry!]! @customResolver(requires: "id")
   servicesHeldReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   weekdayIncomeBussingReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReportAtLevel(
     startWeekKey: Int!
     endWeekKey: Int!
     targetLevel: String!
-  ): [WeeklyChurchReportEntryWithAncestors!]!
+  ): [WeeklyChurchReportEntryWithAncestors!]! @customResolver(requires: "id")
 }
 
 extend type Oversight {
-  directoryReport: [DirectoryReportEntry!]!
+  directoryReport: [DirectoryReportEntry!]! @customResolver(requires: "id")
   servicesHeldReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   weekdayIncomeBussingReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReport(
     startWeekKey: Int!
     endWeekKey: Int!
-  ): [WeeklyChurchReportEntry!]!
+  ): [WeeklyChurchReportEntry!]! @customResolver(requires: "id")
   subChurchesReportAtLevel(
     startWeekKey: Int!
     endWeekKey: Int!
     targetLevel: String!
-  ): [WeeklyChurchReportEntryWithAncestors!]!
+  ): [WeeklyChurchReportEntryWithAncestors!]! @customResolver(requires: "id")
 }
