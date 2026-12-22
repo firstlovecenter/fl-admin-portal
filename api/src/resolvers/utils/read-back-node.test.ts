@@ -14,7 +14,11 @@ import {
   GraphQLResolveInfo,
   GraphQLSchema,
 } from 'graphql'
-import { readBackNode } from './read-back-node'
+import {
+  readBackNode,
+  readBackOrWritten,
+  withMemberReadBack,
+} from './read-back-node'
 
 const sdl = `
   type HistoryLog { id: ID! }
@@ -158,5 +162,83 @@ describe('readBackNode (SYN-299)', () => {
     expect(result.data?.Reactivate).toBeNull()
     expect(result.errors?.[0].message).toBe('read refused')
     expect(result.errors?.[0].path).toEqual(['Reactivate'])
+  })
+})
+
+describe('readBackOrWritten', () => {
+  const info = (schema: GraphQLSchema, source: string) =>
+    new Promise<GraphQLResolveInfo>((resolve) => {
+      schema.getMutationType()!.getFields().Reactivate.resolve = (
+        _s,
+        _a,
+        _c,
+        i
+      ) => {
+        resolve(i)
+        return null
+      }
+      graphql({ schema, source })
+    })
+
+  it('returns the read-back over the write row when the node is found', async () => {
+    const { schema } = makeSchema(rows)
+    const i = await info(schema, 'mutation { Reactivate(id: "m1") { name } }')
+
+    await expect(
+      readBackOrWritten(i, {}, 'members', { id: 'm1', name: 'old' }, 'X')
+    ).resolves.toEqual({ id: 'm1', name: 'One' })
+  })
+
+  it('returns the write row when nothing can be read back', async () => {
+    const { schema, seenWhere } = makeSchema(rows)
+    const i = await info(schema, 'mutation { Reactivate(id: "m1") { name } }')
+    const written = { id: 'missing', name: 'old' }
+
+    await expect(
+      readBackOrWritten(i, {}, 'members', written, 'X')
+    ).resolves.toBe(written)
+    // No info (a direct call) or no id: no read is attempted.
+    await expect(
+      readBackOrWritten(undefined, {}, 'members', written, 'X')
+    ).resolves.toBe(written)
+    await expect(
+      readBackOrWritten(i, {}, 'members', null, 'X')
+    ).resolves.toBeNull()
+    await expect(
+      readBackOrWritten(i, {}, 'members', { name: 'no id' }, 'X')
+    ).resolves.toEqual({ name: 'no id' })
+    expect(seenWhere).toEqual([{ id: { eq: 'missing' } }])
+  })
+
+  it('returns the write row and warns when the read fails', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { schema } = makeSchema(rows, { failRead: true })
+    const i = await info(schema, 'mutation { Reactivate(id: "m1") { name } }')
+    const written = { id: 'm1', name: 'old' }
+
+    await expect(
+      readBackOrWritten(i, {}, 'members', written, 'Label')
+    ).resolves.toBe(written)
+    expect(warn).toHaveBeenCalledWith(
+      'Label: read-back failed, returning write row',
+      'read refused'
+    )
+    warn.mockRestore()
+  })
+})
+
+describe('withMemberReadBack', () => {
+  it('passes object, args and context through and keeps resolver errors', async () => {
+    const inner = jest.fn(async (_o: unknown, args: { fail?: boolean }) => {
+      if (args.fail) throw new GraphQLError('refused')
+      return { id: 'm1' }
+    })
+    const wrapped = withMemberReadBack('X', inner)
+
+    await expect(wrapped('obj', {}, 'ctx')).resolves.toEqual({ id: 'm1' })
+    expect(inner).toHaveBeenCalledWith('obj', {}, 'ctx')
+    await expect(wrapped('obj', { fail: true }, 'ctx')).rejects.toThrow(
+      'refused'
+    )
   })
 })

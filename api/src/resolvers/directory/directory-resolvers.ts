@@ -36,7 +36,7 @@ import { sendServantPromotionEmail } from '../utils/notify'
 import { clearUserAuthorityCache } from '../utils/allowed-church-ids'
 import { assertChurchScope, assertScopeViaMember } from '../utils/scope-utils'
 import { assertCan } from '../utils/assert-can'
-import { readBackNode } from '../utils/read-back-node'
+import { readBackOrWritten } from '../utils/read-back-node'
 
 const cypher = require('../cypher/resolver-cypher')
 const closeChurchCypher = require('../cypher/close-church-cypher')
@@ -113,7 +113,12 @@ const removeAllChurchAdmins = async (params: {
 }
 
 const directoryMutation = {
-  CreateMember: async (object: any, args: Member, context: Context) => {
+  CreateMember: async (
+    object: any,
+    args: Member,
+    context: Context,
+    info?: GraphQLResolveInfo
+  ) => {
     isAuth(permitLeaderAdmin('Bacenta'), context?.jwt?.roles)
 
     // isAuth only checks the caller HOLDS a bacenta-level role, not WHERE.
@@ -156,7 +161,15 @@ const directoryMutation = {
         )
 
         const member = rearrangeCypherObject(activateInactiveMemberResponse)
-        return member
+        // Same as SYN-299: answer history / bacenta.governorship.council etc.
+        // from a read-back, not the partial write row.
+        return readBackOrWritten(
+          info,
+          context,
+          'members',
+          member,
+          'CreateMember'
+        )
       }
 
       const memberResponse = await session.executeRead((tx) =>
@@ -205,12 +218,17 @@ const directoryMutation = {
 
       const member = rearrangeCypherObject(createMemberResponse)
 
-      return member
+      return readBackOrWritten(info, context, 'members', member, 'CreateMember')
     } finally {
       await session.close()
     }
   },
-  UpdateMemberDetails: async (object: any, args: Member, context: Context) => {
+  UpdateMemberDetails: async (
+    object: any,
+    args: Member,
+    context: Context,
+    info?: GraphQLResolveInfo
+  ) => {
     isAuth(permitLeaderAdmin('Bacenta'), context?.jwt?.roles)
 
     // isAuth only checks the caller HOLDS a bacenta-level role, not WHERE.
@@ -277,7 +295,14 @@ const directoryMutation = {
         })
       )
 
-      return rearrangeCypherObject(updateResponse)
+      // Same as SYN-299: the write row has no history / fullName etc.
+      return readBackOrWritten(
+        info,
+        context,
+        'members',
+        rearrangeCypherObject(updateResponse),
+        'UpdateMemberDetails'
+      )
     } finally {
       await session.close()
     }
@@ -315,23 +340,17 @@ const directoryMutation = {
         )
       }
 
-      const written = rearrangeCypherObject(response)
-
       // SYN-299: the write row only carries scalars + bacenta. Read the member
       // back through the generated query so @cypher / relationship fields the
       // caller selected (e.g. non-null `history`) are filled in, not null.
       // The write has committed: a failed read-back must not fail the call.
-      try {
-        return (
-          (await readBackNode(info, context, 'members', written.id)) ?? written
-        )
-      } catch (error) {
-        console.warn(
-          'ReactivateMemberToBacenta: read-back failed, returning write row',
-          (error as Error)?.message
-        )
-        return written
-      }
+      return readBackOrWritten(
+        info,
+        context,
+        'members',
+        rearrangeCypherObject(response),
+        'ReactivateMemberToBacenta'
+      )
     } finally {
       await session.close()
     }
@@ -339,7 +358,8 @@ const directoryMutation = {
   UpdateMemberBacenta: async (
     object: Member,
     args: { memberId: string; bacentaId: string },
-    context: Context
+    context: Context,
+    info?: GraphQLResolveInfo
   ) => {
     // Defense-in-depth: the FE route to UpdateMember is already gated on
     // `permitLeaderAdmin('Bacenta')`, but the resolver itself was on the
@@ -367,7 +387,14 @@ const directoryMutation = {
 
       const updatedMember = moveRes.records[0]?.get('member').properties
 
-      return updatedMember
+      // Same as SYN-299: the write row is bare node properties (no history).
+      return readBackOrWritten(
+        info,
+        context,
+        'members',
+        updatedMember,
+        'UpdateMemberBacenta'
+      )
     } finally {
       await session.close()
     }
@@ -375,7 +402,8 @@ const directoryMutation = {
   SetMemberStickyNote: async (
     object: Member,
     args: { memberId: string; stickyNote: string },
-    context: Context
+    context: Context,
+    info?: GraphQLResolveInfo
   ) => {
     isAuth(permitLeaderAdmin('Bacenta'), context.jwt?.roles)
 
@@ -404,7 +432,13 @@ const directoryMutation = {
         )
       }
 
-      return updatedMember
+      return readBackOrWritten(
+        info,
+        context,
+        'members',
+        updatedMember,
+        'SetMemberStickyNote'
+      )
     } catch (error: any) {
       if (isClassifiedError(error)) throw error
       return throwToSentry('Error saving sticky note', error)
@@ -418,7 +452,8 @@ const directoryMutation = {
       id: string
       reason: string
     },
-    context: Context
+    context: Context,
+    info?: GraphQLResolveInfo
   ) => {
     isAuth([...permitLeaderAdmin('Governorship')], context.jwt?.roles)
 
@@ -467,7 +502,15 @@ const directoryMutation = {
         )
       )
 
-      return member?.properties
+      // The duplicate path deletes the node, so there is nothing to read back
+      // and the write row (empty) is returned as before.
+      return readBackOrWritten(
+        info,
+        context,
+        'members',
+        member?.properties,
+        'MakeMemberInactive'
+      )
     } finally {
       await session.close()
     }

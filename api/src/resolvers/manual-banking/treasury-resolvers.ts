@@ -7,22 +7,30 @@ import {
   throwToSentry,
 } from '../utils/utils'
 import { MakeServant, RemoveServant } from '../directory/make-remove-servants'
+import { withMemberReadBack } from '../utils/read-back-node'
 import { permitAdmin, permitTellerStream } from '../permissions'
 import { assertCan } from '../utils/assert-can'
 import { Context } from '../utils/neo4j-types'
 import treasury from './treasury-cypher'
 
 const treasuryMutations = {
-  MakeStreamTeller: async (object: never, args: never, context: Context) =>
-    MakeServant(context, args, [...permitAdmin('Stream')], 'Stream', 'Teller'),
-  RemoveStreamTeller: async (object: never, args: never, context: Context) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Stream')],
-      'Stream',
-      'Teller'
-    ),
+  // Same as SYN-299: read the member back so `history` etc. are answered.
+  MakeStreamTeller: withMemberReadBack(
+    'MakeStreamTeller',
+    async (object: never, args: never, context: Context) =>
+      MakeServant(context, args, [...permitAdmin('Stream')], 'Stream', 'Teller')
+  ),
+  RemoveStreamTeller: withMemberReadBack(
+    'RemoveStreamTeller',
+    async (object: never, args: never, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Stream')],
+        'Stream',
+        'Teller'
+      )
+  ),
   ConfirmBanking: async (
     object: never,
     args: { governorshipId: string },

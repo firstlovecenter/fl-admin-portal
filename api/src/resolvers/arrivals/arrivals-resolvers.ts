@@ -25,6 +25,7 @@ import {
   permitBacentaBussingAdmin,
 } from '../permissions'
 import { MakeServant, RemoveServant } from '../directory/make-remove-servants'
+import { withMemberReadBack } from '../utils/read-back-node'
 import {
   aggregateVehicleBussingRecordData,
   checkArrivalTimeFromVehicle,
@@ -203,136 +204,155 @@ const applyVehicleSupport = async (
 
 const GHANA_LOCAL_MOBILE_REGEX = /^0[2-9]\d{8}$/
 
+// Same as SYN-299: the servant mutations below return a Member built for the
+// Apollo cache, with no history. withMemberReadBack reads the member back so
+// every field the caller selected (including non-null `history`) is answered.
 export const arrivalsMutation = {
-  MakeGovernorshipArrivalsAdmin: async (
-    object: any,
-    args: any,
-    context: Context
-  ) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Stream')],
-      'Governorship',
-      'ArrivalsAdmin'
-    ),
-  RemoveGovernorshipArrivalsAdmin: async (
-    object: any,
-    args: any,
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Stream')],
-      'Governorship',
-      'ArrivalsAdmin'
-    ),
-  MakeCouncilArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Council'), ...permitArrivals('Stream')],
-      'Council',
-      'ArrivalsAdmin'
-    ),
-  RemoveCouncilArrivalsAdmin: async (
-    object: any,
-    args: any,
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Council'), ...permitArrivals('Stream')],
-      'Council',
-      'ArrivalsAdmin'
-    ),
-  MakeStreamArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Campus')],
-      'Stream',
-      'ArrivalsAdmin'
-    ),
-  RemoveStreamArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Campus')],
-      'Stream',
-      'ArrivalsAdmin'
-    ),
-  MakeCampusArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
-      'Campus',
-      'ArrivalsAdmin'
-    ),
-  RemoveCampusArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
-      'Campus',
-      'ArrivalsAdmin'
-    ),
+  MakeGovernorshipArrivalsAdmin: withMemberReadBack(
+    'MakeGovernorshipArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Stream')],
+        'Governorship',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveGovernorshipArrivalsAdmin: withMemberReadBack(
+    'RemoveGovernorshipArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Stream')],
+        'Governorship',
+        'ArrivalsAdmin'
+      )
+  ),
+  MakeCouncilArrivalsAdmin: withMemberReadBack(
+    'MakeCouncilArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Council'), ...permitArrivals('Stream')],
+        'Council',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveCouncilArrivalsAdmin: withMemberReadBack(
+    'RemoveCouncilArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Council'), ...permitArrivals('Stream')],
+        'Council',
+        'ArrivalsAdmin'
+      )
+  ),
+  MakeStreamArrivalsAdmin: withMemberReadBack(
+    'MakeStreamArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Campus')],
+        'Stream',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveStreamArrivalsAdmin: withMemberReadBack(
+    'RemoveStreamArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Campus')],
+        'Stream',
+        'ArrivalsAdmin'
+      )
+  ),
+  MakeCampusArrivalsAdmin: withMemberReadBack(
+    'MakeCampusArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
+        'Campus',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveCampusArrivalsAdmin: withMemberReadBack(
+    'RemoveCampusArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
+        'Campus',
+        'ArrivalsAdmin'
+      )
+  ),
 
   // ARRIVALS HELPERS
-  MakeStreamArrivalsCounter: async (
-    object: never,
-    args: { arrivalsCounterId: string; streamId: string },
-    context: Context
-  ) => {
-    checkIfSelf(args.arrivalsCounterId, context.jwt?.userId)
+  MakeStreamArrivalsCounter: withMemberReadBack(
+    'MakeStreamArrivalsCounter',
+    async (
+      object: never,
+      args: { arrivalsCounterId: string; streamId: string },
+      context: Context
+    ) => {
+      checkIfSelf(args.arrivalsCounterId, context.jwt?.userId)
 
-    return MakeServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Stream')],
-      'Stream',
-      'ArrivalsCounter'
-    )
-  },
-  RemoveStreamArrivalsCounter: async (
-    object: never,
-    args: { arrivalsCounterId: string; streamId: string },
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Stream')],
-      'Stream',
-      'ArrivalsCounter'
-    ),
-  MakeCouncilArrivalsPayer: async (
-    object: never,
-    args: never,
-    context: Context
-  ) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdminArrivals('Campus')],
-      'Council',
-      'ArrivalsPayer'
-    ),
-  RemoveCouncilArrivalsPayer: async (
-    object: never,
-    args: never,
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdminArrivals('Campus')],
-      'Council',
-      'ArrivalsPayer'
-    ),
+      return MakeServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Stream')],
+        'Stream',
+        'ArrivalsCounter'
+      )
+    }
+  ),
+  RemoveStreamArrivalsCounter: withMemberReadBack(
+    'RemoveStreamArrivalsCounter',
+    async (
+      object: never,
+      args: { arrivalsCounterId: string; streamId: string },
+      context: Context
+    ) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Stream')],
+        'Stream',
+        'ArrivalsCounter'
+      )
+  ),
+  MakeCouncilArrivalsPayer: withMemberReadBack(
+    'MakeCouncilArrivalsPayer',
+    async (object: never, args: never, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdminArrivals('Campus')],
+        'Council',
+        'ArrivalsPayer'
+      )
+  ),
+  RemoveCouncilArrivalsPayer: withMemberReadBack(
+    'RemoveCouncilArrivalsPayer',
+    async (object: never, args: never, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdminArrivals('Campus')],
+        'Council',
+        'ArrivalsPayer'
+      )
+  ),
 
   // SYN-185 — was an SDL @cypher mutation gated on role strings only, so any
   // campus/stream arrivals admin could overwrite ANY bacenta's top-ups (which
