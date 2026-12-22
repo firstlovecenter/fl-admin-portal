@@ -89,3 +89,66 @@ export const readBackNode = async <T = Record<string, unknown>>(
   const rows = (result.data?.[listQueryField] ?? []) as T[]
   return rows[0] ?? null
 }
+
+/**
+ * The SYN-299 fix as one call: answer the caller's selection set by reading
+ * the just-written node back, and fall back to the write row when there is
+ * nothing to read (no id, no `info`, no selection, node not visible) or the
+ * read fails. The write has already committed, so a failed read-back must
+ * never turn a successful mutation into an error.
+ */
+export const readBackOrWritten = async <T>(
+  info: GraphQLResolveInfo | undefined,
+  context: unknown,
+  listQueryField: string,
+  written: T,
+  label: string
+): Promise<T> => {
+  const id = (written as { id?: unknown } | null | undefined)?.id
+  if (!info || typeof id !== 'string' || !id) return written
+
+  try {
+    const readBack = await readBackNode<Partial<T>>(
+      info,
+      context,
+      listQueryField,
+      id
+    )
+    // The read-back is already-executed data holding only the selected
+    // response keys, and the Member field resolvers run again on it. Keep the
+    // write row underneath so resolvers built from scalars the caller did not
+    // select (fullName needs firstName + lastName) still have them.
+    return readBack ? ({ ...written, ...readBack } as T) : written
+  } catch (error) {
+    console.warn(
+      `${label}: read-back failed, returning write row`,
+      (error as Error)?.message
+    )
+    return written
+  }
+}
+
+/**
+ * Wraps a custom resolver that returns a Member built from its own write
+ * Cypher (servant make/remove, …) so @cypher / relationship fields such as
+ * the non-null `history` are filled in. Errors from the resolver itself are
+ * untouched; only the read-back is allowed to fall back.
+ */
+export const withMemberReadBack =
+  <O, A, C, T>(
+    label: string,
+    resolver: (object: O, args: A, context: C) => Promise<T> | T
+  ) =>
+  async (
+    object: O,
+    args: A,
+    context: C,
+    info?: GraphQLResolveInfo
+  ): Promise<T> =>
+    readBackOrWritten(
+      info,
+      context,
+      'members',
+      await resolver(object, args, context),
+      label
+    )

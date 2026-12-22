@@ -13,6 +13,7 @@ import { Context } from '../utils/neo4j-types'
 import { Member, Role } from '../utils/types'
 import { permitAdmin, permitAdminArrivals } from '../permissions'
 import { isAuth } from '../utils/utils'
+import { withMemberReadBack } from '../utils/read-back-node'
 import {
   AddAssistantAdmin,
   MakeServant,
@@ -156,11 +157,13 @@ export const buildServantResolvers = () => {
   const resolvers: Record<string, any> = {}
 
   SERVANT_MUTATIONS.forEach((config) => {
-    resolvers[config.name] = async (
-      _obj: any,
-      args: Member,
-      context: Context
-    ) => createServantResolver(config, context, args)
+    // Same as SYN-299: the servant row is built for the Apollo cache and has
+    // no history; read the member back so every selected field is answered.
+    resolvers[config.name] = withMemberReadBack(
+      config.name,
+      async (_obj: any, args: Member, context: Context) =>
+        createServantResolver(config, context, args)
+    )
   })
 
   return resolvers
