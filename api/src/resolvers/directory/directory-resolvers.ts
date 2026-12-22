@@ -1,3 +1,4 @@
+import { GraphQLResolveInfo } from 'graphql'
 import { getHumanReadableDate } from '../utils/date-utils'
 import { Context } from '../utils/neo4j-types'
 import { ChurchLevel, Member } from '../utils/types'
@@ -35,6 +36,7 @@ import { sendServantPromotionEmail } from '../utils/notify'
 import { clearUserAuthorityCache } from '../utils/allowed-church-ids'
 import { assertChurchScope, assertScopeViaMember } from '../utils/scope-utils'
 import { assertCan } from '../utils/assert-can'
+import { readBackNode } from '../utils/read-back-node'
 
 const cypher = require('../cypher/resolver-cypher')
 const closeChurchCypher = require('../cypher/close-church-cypher')
@@ -283,7 +285,8 @@ const directoryMutation = {
   ReactivateMemberToBacenta: async (
     object: any,
     args: { memberId: string; bacentaId: string },
-    context: Context
+    context: Context,
+    info: GraphQLResolveInfo
   ) => {
     isAuth(permitLeaderAdmin('Bacenta'), context?.jwt?.roles)
 
@@ -312,7 +315,23 @@ const directoryMutation = {
         )
       }
 
-      return rearrangeCypherObject(response)
+      const written = rearrangeCypherObject(response)
+
+      // SYN-299: the write row only carries scalars + bacenta. Read the member
+      // back through the generated query so @cypher / relationship fields the
+      // caller selected (e.g. non-null `history`) are filled in, not null.
+      // The write has committed: a failed read-back must not fail the call.
+      try {
+        return (
+          (await readBackNode(info, context, 'members', written.id)) ?? written
+        )
+      } catch (error) {
+        console.warn(
+          'ReactivateMemberToBacenta: read-back failed, returning write row',
+          (error as Error)?.message
+        )
+        return written
+      }
     } finally {
       await session.close()
     }
