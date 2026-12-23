@@ -29,6 +29,8 @@ import {
   GraphTypes,
 } from './graphs-utils'
 import { bacentaGraphOptions, getGraphPageLabels } from './graph-labels'
+import { useChurchHandovers } from './leader-trends/useChurchHandovers'
+import LeaderTrendsShortcut from './leader-trends/LeaderTrendsShortcut'
 
 const TREND_HISTORY_WEEKS = 24
 const WINDOW_SIZE = 4
@@ -44,6 +46,7 @@ export const BacentaGraphs = () => {
   const graphOptions = useMemo(() => bacentaGraphOptions(t), [t])
   const { bacentaId } = useContext(ChurchContext)
   const { currentUser } = useContext(MemberContext)
+  const { handovers } = useChurchHandovers(bacentaId)
   const [graphs, setGraphs] = useState<GraphTypes>('bussing')
   const [windowEnd, setWindowEnd] = useState<number | null>(null)
 
@@ -162,12 +165,13 @@ export const BacentaGraphs = () => {
         </StickyPageHeader>
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 lg:px-6 lg:py-8">
           <Card>
-            <CardContent className="px-4 py-3 sm:px-5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <LeaderAvatar
                 leader={bacenta?.leader}
                 leaderTitle={labels.leaderTitle}
                 loading={!bacenta}
               />
+              <LeaderTrendsShortcut leader={bacenta?.leader} />
             </CardContent>
           </Card>
 
@@ -233,6 +237,7 @@ export const BacentaGraphs = () => {
                 churchData={windowedData}
                 church="bacenta"
                 graphType={graphs}
+                handovers={handovers}
               />
             </CardContent>
             <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-3 sm:px-5">

@@ -1,4 +1,5 @@
 import { Context } from '../utils/neo4j-types'
+import { withReadBack } from '../utils/read-back-node'
 import { sendBulkSMS } from '../utils/notify'
 import { Member, Role } from '../utils/types'
 import {
@@ -131,34 +132,38 @@ export const accountsMutations = {
   // prime an oversize HR ExpenseRequest. The resolver now runs the
   // narrow role gate, validates the amount via SYN-93, and asserts
   // church scope before the write.
-  SetCouncilHRAmount: async (
-    object: unknown,
-    args: { councilId: string; amount: number },
-    context: Context
-  ) => {
-    isAuth(SET_COUNCIL_HR_ROLES, context.jwt?.roles)
-    assertPositiveFiniteAmount(args.amount, 'amount', {
-      max: MAX_ACCOUNTS_EXPENSE,
-      allowZero: true,
-    })
-    await assertChurchScope(context, args.councilId)
-    const session = context.executionContext.session()
+  SetCouncilHRAmount: withReadBack(
+    'councils',
+    'SetCouncilHRAmount',
+    async (
+      object: unknown,
+      args: { councilId: string; amount: number },
+      context: Context
+    ) => {
+      isAuth(SET_COUNCIL_HR_ROLES, context.jwt?.roles)
+      assertPositiveFiniteAmount(args.amount, 'amount', {
+        max: MAX_ACCOUNTS_EXPENSE,
+        allowZero: true,
+      })
+      await assertChurchScope(context, args.councilId)
+      const session = context.executionContext.session()
 
-    try {
-      const result = await session.run(setCouncilHRAmount, args)
-      if (result.records.length === 0) {
-        throw badRequest('Council not found.')
+      try {
+        const result = await session.run(setCouncilHRAmount, args)
+        if (result.records.length === 0) {
+          throw badRequest('Council not found.')
+        }
+        return result.records[0].get('council').properties
+      } catch (err) {
+        if (isClassifiedError(err)) throw err
+        throwToSentry('Error setting council HR amount', err)
+      } finally {
+        await session.close()
       }
-      return result.records[0].get('council').properties
-    } catch (err) {
-      if (isClassifiedError(err)) throw err
-      throwToSentry('Error setting council HR amount', err)
-    } finally {
-      await session.close()
-    }
 
-    return null
-  },
+      return null
+    }
+  ),
 
   // SYN-96 — lifted from SDL @cypher. Adds the SYN-92 status
   // precondition so an already-approved transaction cannot be
@@ -614,115 +619,125 @@ export const accountsMutations = {
 
     return null
   },
-  UndoBussingTransaction: async (
-    object: unknown,
-    args: { transactionId: string },
-    context: Context
-  ) => {
-    assertAccountsAccess(context.jwt?.roles)
-    await assertScopeViaTransaction(context, args.transactionId)
+  UndoBussingTransaction: withReadBack(
+    'councils',
+    'UndoBussingTransaction',
+    async (
+      object: unknown,
+      args: { transactionId: string },
+      context: Context
+    ) => {
+      assertAccountsAccess(context.jwt?.roles)
+      await assertScopeViaTransaction(context, args.transactionId)
 
-    const session = context.executionContext.session()
+      const session = context.executionContext.session()
 
-    try {
-      const contextResult = await session.executeRead((tx) =>
-        tx.run(getTransactionForUndo, { transactionId: args.transactionId })
-      )
-
-      if (contextResult.records.length === 0) {
-        throw badRequest('Transaction not found or already undone.')
-      }
-
-      const transaction: AccountTransaction =
-        contextResult.records[0].get('transaction').properties
-
-      if (transaction.category !== 'Bussing') {
-        throw badRequest(
-          `Use UndoWeekdayTransaction for non-Bussing transactions. This transaction is '${transaction.category}'.`
+      try {
+        const contextResult = await session.executeRead((tx) =>
+          tx.run(getTransactionForUndo, { transactionId: args.transactionId })
         )
-      }
-      if (transaction.status !== 'success') {
-        throw badRequest(
-          `Only successful transactions can be undone. This transaction is '${transaction.status}'.`
+
+        if (contextResult.records.length === 0) {
+          throw badRequest('Transaction not found or already undone.')
+        }
+
+        const transaction: AccountTransaction =
+          contextResult.records[0].get('transaction').properties
+
+        if (transaction.category !== 'Bussing') {
+          throw badRequest(
+            `Use UndoWeekdayTransaction for non-Bussing transactions. This transaction is '${transaction.category}'.`
+          )
+        }
+        if (transaction.status !== 'success') {
+          throw badRequest(
+            `Only successful transactions can be undone. This transaction is '${transaction.status}'.`
+          )
+        }
+
+        // The write Cypher re-checks status + category, so a concurrent
+        // undo that wins the race leaves us with zero rows here — surface
+        // a clean "already undone" instead of a crash.
+        const writeResult = await session.executeWrite((tx) =>
+          tx.run(undoBussingTransactionCypher, {
+            jwt: context.jwt,
+            transactionId: args.transactionId,
+          })
         )
+
+        if (writeResult.records.length === 0) {
+          throw badRequest('Transaction was already undone by another request.')
+        }
+
+        return writeResult.records[0].get('council').properties
+      } catch (err) {
+        if (isClassifiedError(err)) throw err
+        throwToSentry('Error undoing bussing transaction', err)
+      } finally {
+        await session.close()
       }
 
-      // The write Cypher re-checks status + category, so a concurrent
-      // undo that wins the race leaves us with zero rows here — surface
-      // a clean "already undone" instead of a crash.
-      const writeResult = await session.executeWrite((tx) =>
-        tx.run(undoBussingTransactionCypher, {
-          jwt: context.jwt,
-          transactionId: args.transactionId,
-        })
-      )
-
-      if (writeResult.records.length === 0) {
-        throw badRequest('Transaction was already undone by another request.')
-      }
-
-      return writeResult.records[0].get('council').properties
-    } catch (err) {
-      if (isClassifiedError(err)) throw err
-      throwToSentry('Error undoing bussing transaction', err)
-    } finally {
-      await session.close()
+      return null
     }
+  ),
+  UndoWeekdayTransaction: withReadBack(
+    'councils',
+    'UndoWeekdayTransaction',
+    async (
+      object: unknown,
+      args: { transactionId: string },
+      context: Context
+    ) => {
+      assertAccountsAccess(context.jwt?.roles)
+      await assertScopeViaTransaction(context, args.transactionId)
 
-    return null
-  },
-  UndoWeekdayTransaction: async (
-    object: unknown,
-    args: { transactionId: string },
-    context: Context
-  ) => {
-    assertAccountsAccess(context.jwt?.roles)
-    await assertScopeViaTransaction(context, args.transactionId)
+      const session = context.executionContext.session()
 
-    const session = context.executionContext.session()
-
-    try {
-      const contextResult = await session.executeRead((tx) =>
-        tx.run(getTransactionForUndo, { transactionId: args.transactionId })
-      )
-
-      if (contextResult.records.length === 0) {
-        throw badRequest('Transaction not found or already undone.')
-      }
-
-      const transaction: AccountTransaction =
-        contextResult.records[0].get('transaction').properties
-
-      if (transaction.category === 'Bussing') {
-        throw badRequest('Use UndoBussingTransaction for Bussing transactions.')
-      }
-      if (transaction.status !== 'success') {
-        throw badRequest(
-          `Only successful transactions can be undone. This transaction is '${transaction.status}'.`
+      try {
+        const contextResult = await session.executeRead((tx) =>
+          tx.run(getTransactionForUndo, { transactionId: args.transactionId })
         )
+
+        if (contextResult.records.length === 0) {
+          throw badRequest('Transaction not found or already undone.')
+        }
+
+        const transaction: AccountTransaction =
+          contextResult.records[0].get('transaction').properties
+
+        if (transaction.category === 'Bussing') {
+          throw badRequest(
+            'Use UndoBussingTransaction for Bussing transactions.'
+          )
+        }
+        if (transaction.status !== 'success') {
+          throw badRequest(
+            `Only successful transactions can be undone. This transaction is '${transaction.status}'.`
+          )
+        }
+
+        const writeResult = await session.executeWrite((tx) =>
+          tx.run(undoWeekdayTransactionCypher, {
+            jwt: context.jwt,
+            transactionId: args.transactionId,
+          })
+        )
+
+        if (writeResult.records.length === 0) {
+          throw badRequest('Transaction was already undone by another request.')
+        }
+
+        return writeResult.records[0].get('council').properties
+      } catch (err) {
+        if (isClassifiedError(err)) throw err
+        throwToSentry('Error undoing weekday transaction', err)
+      } finally {
+        await session.close()
       }
 
-      const writeResult = await session.executeWrite((tx) =>
-        tx.run(undoWeekdayTransactionCypher, {
-          jwt: context.jwt,
-          transactionId: args.transactionId,
-        })
-      )
-
-      if (writeResult.records.length === 0) {
-        throw badRequest('Transaction was already undone by another request.')
-      }
-
-      return writeResult.records[0].get('council').properties
-    } catch (err) {
-      if (isClassifiedError(err)) throw err
-      throwToSentry('Error undoing weekday transaction', err)
-    } finally {
-      await session.close()
+      return null
     }
-
-    return null
-  },
+  ),
   DebitBussingSociety: async (
     object: unknown,
     args: {

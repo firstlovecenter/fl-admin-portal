@@ -59,6 +59,33 @@ const ASSERT_CYPHER = `
   RETURN church.id AS id
 `
 
+// SYN-294 — the arrivals export's scope check, narrower than ASSERT_CYPHER:
+// only the edges behind the roles `permitArrivalsExport` admits count —
+// LEADS / DEPUTY_LEADS / IS_ADMIN_FOR / DOES_ARRIVALS_FOR on the church or an
+// ancestor, and IS_ARRIVALS_PAYER_FOR on the Council itself. Counter and
+// teller edges never count: `isAuth` checks roles without a church, so a
+// member who pays for Council A and counts for Stream S passes it as a payer,
+// and an any-edge scope check would then let the counter edge open every
+// Council in S. Same edge-typed idea as the membership export
+// (downloads-cypher.ts NAME_QUERY_BY_LEVEL).
+const ASSERT_ARRIVALS_EXPORT_CYPHER = `
+  MATCH (church {id: $churchId})
+  WHERE any(l IN labels(church) WHERE l IN ${CHURCH_LEVEL_LABELS})
+    AND (
+      EXISTS {
+        MATCH (church)<-[:HAS*0..6]-(scoped)
+              <-[:LEADS|DEPUTY_LEADS|IS_ADMIN_FOR|DOES_ARRIVALS_FOR]-(:Active:Member {id: $userId})
+      }
+      OR (
+        church:Council
+        AND EXISTS {
+          MATCH (church)<-[:IS_ARRIVALS_PAYER_FOR]-(:Active:Member {id: $userId})
+        }
+      )
+    )
+  RETURN church.id AS id
+`
+
 const ASSERT_VIA_SERVICE_RECORD_CYPHER = `
   MATCH (record:ServiceRecord {id: $recordId})
         <-[:HAS_SERVICE]-(:ServiceLog)<-[:HAS_HISTORY]-(church)
@@ -163,6 +190,26 @@ export const assertChurchScope = async (
     )
   }
   await runAssert(context, ASSERT_CYPHER, { churchId }, { churchId })
+}
+
+// Variant for the arrivals export (SYN-294). Pair with
+// `isAuth(permitArrivalsExport(level), …)`: see ASSERT_ARRIVALS_EXPORT_CYPHER
+// for why counter / teller edges must not count here.
+export const assertArrivalsExportScope = async (
+  context: ScopeContext,
+  churchId: string | undefined | null
+): Promise<void> => {
+  if (!churchId) {
+    throw forbidden(
+      'assertArrivalsExportScope: churchId is required to verify access scope.'
+    )
+  }
+  await runAssert(
+    context,
+    ASSERT_ARRIVALS_EXPORT_CYPHER,
+    { churchId },
+    { churchId }
+  )
 }
 
 // Variant for resolvers whose only church-anchor argument is a ServiceRecord

@@ -24,6 +24,7 @@ jest.mock('../directory/utils', () => ({
 }))
 
 import { GraphQLError } from 'graphql'
+import { makeServantCypher } from '../directory/utils'
 import serviceMutation from './service-resolvers'
 import serviceNoIncomeMutations from '../no-income/service-resolvers'
 import { logLevelForCode } from '../utils/error-reference'
@@ -247,5 +248,71 @@ describe('SYN-269 — duplicate-treasurer refusals are BAD_USER_INPUT', () => {
     )
     expect(mockSession.executeRead).not.toHaveBeenCalled()
     expect(mockSession.close).toHaveBeenCalled()
+  })
+})
+
+describe('SYN-303 — a church with no active leader and no ServiceLog is refused, not crashed', () => {
+  const NO_LEADER_ERROR =
+    'You must set a leader over this church before you can fill this form'
+  const historyMissing = { records: [] }
+  // getServantAndChurch matches nothing when no Active member LEADS the church.
+  const noServantFound = { records: [] }
+
+  beforeEach(() => {
+    ;(makeServantCypher as jest.Mock).mockClear()
+  })
+
+  it('RecordCancelledService codes it BAD_USER_INPUT and never calls makeServantCypher', async () => {
+    mockSession.executeRead
+      .mockResolvedValueOnce(historyMissing)
+      .mockResolvedValueOnce(noServantFound)
+
+    await expectRefusal(
+      serviceMutation.RecordCancelledService(null, cancelledArgs, context),
+      NO_LEADER_ERROR
+    )
+    expect(makeServantCypher).not.toHaveBeenCalled()
+    expect(mockSession.close).toHaveBeenCalled()
+  })
+
+  it('RecordService codes it BAD_USER_INPUT through throwToSentry', async () => {
+    mockSession.executeRead
+      .mockResolvedValueOnce(historyMissing)
+      .mockResolvedValueOnce(noServantFound)
+
+    await expectRefusal(
+      serviceMutation.RecordService(null, incomeArgs, context),
+      NO_LEADER_ERROR
+    )
+    expect(makeServantCypher).not.toHaveBeenCalled()
+  })
+
+  it('RecordCancelledService still creates the missing ServiceLog when a leader exists', async () => {
+    mockSession.executeRead
+      .mockResolvedValueOnce(historyMissing)
+      .mockResolvedValueOnce(
+        makeMockQueryResult({
+          churchId: 'bacenta_1',
+          churchName: 'Test Bacenta',
+          servantId: 'member_1',
+          firstName: 'Test',
+          lastName: 'Leader',
+          churchType: 'Bacenta',
+        })
+      )
+      .mockResolvedValueOnce(filledCheck)
+
+    await expectRefusal(
+      serviceMutation.RecordCancelledService(null, cancelledArgs, context),
+      ALREADY_FILLED_ERROR
+    )
+    expect(makeServantCypher).toHaveBeenCalledWith(
+      expect.objectContaining({
+        churchType: 'Bacenta',
+        servantType: 'Leader',
+        args: { leaderId: 'member_1' },
+        church: { id: 'bacenta_1', name: 'Test Bacenta' },
+      })
+    )
   })
 })

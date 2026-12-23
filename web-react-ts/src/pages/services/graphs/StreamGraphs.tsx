@@ -29,6 +29,8 @@ import {
   GraphTypes,
 } from './graphs-utils'
 import { getGraphPageLabels, higherChurchGraphOptions } from './graph-labels'
+import { useChurchHandovers } from './leader-trends/useChurchHandovers'
+import LeaderTrendsShortcut from './leader-trends/LeaderTrendsShortcut'
 
 const TREND_HISTORY_WEEKS = 24
 const WINDOW_SIZE = 4
@@ -44,6 +46,7 @@ const StreamGraphs = () => {
   const graphOptions = useMemo(() => higherChurchGraphOptions(t), [t])
   const { streamId } = useContext(ChurchContext)
   const { currentUser } = useContext(MemberContext)
+  const { handovers } = useChurchHandovers(streamId)
   const [graphs, setGraphs] = useState<GraphTypes>('services')
   const [windowEnd, setWindowEnd] = useState<number | null>(null)
 
@@ -169,12 +172,13 @@ const StreamGraphs = () => {
         </StickyPageHeader>
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 lg:px-6 lg:py-8">
           <Card>
-            <CardContent className="px-4 py-3 sm:px-5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <LeaderAvatar
                 leader={stream?.leader}
                 leaderTitle={labels.leaderTitle}
                 loading={!stream}
               />
+              <LeaderTrendsShortcut leader={stream?.leader} />
             </CardContent>
           </Card>
 
@@ -240,6 +244,7 @@ const StreamGraphs = () => {
                 churchData={windowedData}
                 church="stream"
                 graphType={graphs}
+                handovers={handovers}
               />
             </CardContent>
             <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-3 sm:px-5">

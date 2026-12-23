@@ -136,15 +136,19 @@ export const getStreamFinancials = async (stream: Stream) => {
   const auth = SECRETS.PAYSTACK_PRIVATE_KEY_WEEKDAY
   let subaccount
 
+  // SYN-304: a stream that banks manually (or through Anagkazo) is refused
+  // self-banking on purpose — the leader is meant to see this and go to their
+  // admin. As a plain Error it reached Apollo as INTERNAL_SERVER_ERROR and
+  // filed an error ticket per attempt; BAD_USER_INPUT logs at WARN (SYN-253).
   switch (stream.bankAccount) {
     case 'manual':
-      throw new Error(
+      throw badRequest(
         'Payment Error ' +
           'You may not use the self-banking platform. Please contact your admin'
       )
     case 'aes_account':
-      throw new Error(
-        'Payment Error' +
+      throw badRequest(
+        'Payment Error ' +
           'Anagkazo has a different financial system. Thank you!'
       )
 

@@ -47,8 +47,21 @@ const DisplayChurchList = (props: {
                       ? `${church.leader.firstName} ${church.leader.lastName}`
                       : null}
                     <span className="text-foreground">
-                      {church.admin &&
-                        ` | Admin: ${church.admin.firstName} ${church.admin.lastName}`}
+                      {church.admin
+                        ? ` | Admin: ${church.admin.firstName} ${church.admin.lastName}${
+                            church.assistantAdmins?.length
+                              ? ` (+${church.assistantAdmins.length})`
+                              : ''
+                          }`
+                        : church.assistantAdmins?.length
+                          ? ` | Admin: ${church.assistantAdmins[0].firstName} ${
+                              church.assistantAdmins[0].lastName
+                            }${
+                              church.assistantAdmins.length > 1
+                                ? ` (+${church.assistantAdmins.length - 1})`
+                                : ''
+                            }`
+                          : null}
                     </span>
                   </div>
                   <div className="text-muted-foreground">

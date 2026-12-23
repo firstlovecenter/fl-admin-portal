@@ -6,12 +6,19 @@
 
 import { ChurchLevel, ServantType } from '../utils/types'
 
+export type ServantMutationAction =
+  | 'make'
+  | 'remove'
+  | 'addAssistant'
+  | 'removeAssistant'
+  | 'promoteAssistant'
+
 export type ServantMutationConfig = {
   name: string // e.g., "MakeOversightAdmin"
   churchType: ChurchLevel
   servantType: ServantType
   requiredPermissionLevel: ChurchLevel // Which level must you admin to make this change?
-  action: 'make' | 'remove'
+  action: ServantMutationAction
   // When set, the factory mirrors this make/remove onto the Stream Teller
   // (IS_TELLER_FOR) edge for the same stream + member. Stream Admins double
   // as Stream Tellers so they can confirm midweek manual-banking offerings.
@@ -40,6 +47,27 @@ export const SERVANT_MUTATIONS: ServantMutationConfig[] = [
     action: 'remove',
   },
   {
+    name: 'AddOversightAssistantAdmin',
+    churchType: 'Oversight',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Denomination',
+    action: 'addAssistant',
+  },
+  {
+    name: 'RemoveOversightAssistantAdmin',
+    churchType: 'Oversight',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Denomination',
+    action: 'removeAssistant',
+  },
+  {
+    name: 'PromoteOversightAssistantAdmin',
+    churchType: 'Oversight',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Denomination',
+    action: 'promoteAssistant',
+  },
+  {
     name: 'MakeCampusAdmin',
     churchType: 'Campus',
     servantType: 'Admin',
@@ -52,6 +80,27 @@ export const SERVANT_MUTATIONS: ServantMutationConfig[] = [
     servantType: 'Admin',
     requiredPermissionLevel: 'Oversight',
     action: 'remove',
+  },
+  {
+    name: 'AddCampusAssistantAdmin',
+    churchType: 'Campus',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Oversight',
+    action: 'addAssistant',
+  },
+  {
+    name: 'RemoveCampusAssistantAdmin',
+    churchType: 'Campus',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Oversight',
+    action: 'removeAssistant',
+  },
+  {
+    name: 'PromoteCampusAssistantAdmin',
+    churchType: 'Campus',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Oversight',
+    action: 'promoteAssistant',
   },
   {
     name: 'MakeStreamAdmin',
@@ -70,6 +119,29 @@ export const SERVANT_MUTATIONS: ServantMutationConfig[] = [
     mirrorStreamTeller: true,
   },
   {
+    name: 'AddStreamAssistantAdmin',
+    churchType: 'Stream',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Campus',
+    action: 'addAssistant',
+    mirrorStreamTeller: true,
+  },
+  {
+    name: 'RemoveStreamAssistantAdmin',
+    churchType: 'Stream',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Campus',
+    action: 'removeAssistant',
+    mirrorStreamTeller: true,
+  },
+  {
+    name: 'PromoteStreamAssistantAdmin',
+    churchType: 'Stream',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Campus',
+    action: 'promoteAssistant',
+  },
+  {
     name: 'MakeCouncilAdmin',
     churchType: 'Council',
     servantType: 'Admin',
@@ -84,6 +156,27 @@ export const SERVANT_MUTATIONS: ServantMutationConfig[] = [
     action: 'remove',
   },
   {
+    name: 'AddCouncilAssistantAdmin',
+    churchType: 'Council',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Stream',
+    action: 'addAssistant',
+  },
+  {
+    name: 'RemoveCouncilAssistantAdmin',
+    churchType: 'Council',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Stream',
+    action: 'removeAssistant',
+  },
+  {
+    name: 'PromoteCouncilAssistantAdmin',
+    churchType: 'Council',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Stream',
+    action: 'promoteAssistant',
+  },
+  {
     name: 'MakeGovernorshipAdmin',
     churchType: 'Governorship',
     servantType: 'Admin',
@@ -96,6 +189,27 @@ export const SERVANT_MUTATIONS: ServantMutationConfig[] = [
     servantType: 'Admin',
     requiredPermissionLevel: 'Council',
     action: 'remove',
+  },
+  {
+    name: 'AddGovernorshipAssistantAdmin',
+    churchType: 'Governorship',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Council',
+    action: 'addAssistant',
+  },
+  {
+    name: 'RemoveGovernorshipAssistantAdmin',
+    churchType: 'Governorship',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Council',
+    action: 'removeAssistant',
+  },
+  {
+    name: 'PromoteGovernorshipAssistantAdmin',
+    churchType: 'Governorship',
+    servantType: 'Admin',
+    requiredPermissionLevel: 'Council',
+    action: 'promoteAssistant',
   },
   // PASTORAL MUTATIONS
   {

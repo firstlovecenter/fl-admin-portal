@@ -24,6 +24,7 @@ import {
   ChevronRight,
   Trash2,
   ArrowRightLeft,
+  TrendingUp,
 } from 'lucide-react'
 import TransferMemberSheet from 'components/directory/TransferMemberSheet'
 import { ChurchContext } from 'contexts/ChurchContext'
@@ -873,10 +874,29 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
                 </div>
               ) : hasRoles ? (
                 <div className="rounded-xl border border-border bg-card overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-border bg-muted/30">
+                  <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-muted/30">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                       {t('directory.memberDisplay.leadershipRoles')}
                     </p>
+                    <RoleView roles={permitAdmin('Oversight')}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-9 gap-1.5 text-xs text-churches"
+                        onClick={() => {
+                          clickCard({ id: memberId, __typename: 'Member' })
+                          navigate(
+                            `/member/trends?memberId=${encodeURIComponent(
+                              memberId ?? ''
+                            )}`
+                          )
+                        }}
+                      >
+                        <TrendingUp className="h-3.5 w-3.5" />
+                        <span>{t('directory.memberDisplay.viewTrends')}</span>
+                      </Button>
+                    </RoleView>
                   </div>
                   <div className="px-2 py-2">
                     <MemberRoleList
@@ -901,11 +921,34 @@ const MemberDisplay = ({ memberId }: { memberId: string }) => {
             <div aria-hidden="true" className="hidden lg:block" />
             <div>
               <Separator className="mb-6" />
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between gap-2 mb-4">
                 <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   {t('directory.memberDisplay.churchHistory')}
                 </h3>
-                <ViewAll to="/member/history" />
+                <div className="flex items-center gap-2">
+                  {!hasRoles && (
+                    <RoleView roles={permitAdmin('Oversight')}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-[36px] gap-1.5 text-xs"
+                        onClick={() => {
+                          clickCard({ id: memberId, __typename: 'Member' })
+                          navigate(
+                            `/member/trends?memberId=${encodeURIComponent(
+                              memberId ?? ''
+                            )}`
+                          )
+                        }}
+                      >
+                        <TrendingUp className="h-3.5 w-3.5 text-churches" />
+                        <span>{t('directory.memberDisplay.viewTrends')}</span>
+                      </Button>
+                    </RoleView>
+                  )}
+                  <ViewAll to="/member/history" />
+                </div>
               </div>
               <Timeline entries={(memberChurch.history ?? []).slice(0, 3)} />
             </div>

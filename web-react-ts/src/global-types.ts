@@ -57,6 +57,8 @@ export interface Church {
   stream_name?: StreamOptions
   leader: MemberWithoutBioData
   admin?: MemberWithoutBioData
+  assistantAdmins?: MemberWithoutBioData[]
+  admins?: MemberWithoutBioData[]
   lowerChurch?: Church[]
   memberCount: number
   members: Member[]

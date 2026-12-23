@@ -28,6 +28,21 @@ jest.mock('./make-remove-servants', () => ({
     firstName: 'Test',
     lastName: 'Member',
   }),
+  AddAssistantAdmin: jest.fn().mockResolvedValue({
+    id: 'mock-member',
+    firstName: 'Test',
+    lastName: 'Member',
+  }),
+  RemoveAssistantAdmin: jest.fn().mockResolvedValue({
+    id: 'mock-member',
+    firstName: 'Test',
+    lastName: 'Member',
+  }),
+  PromoteAssistantAdmin: jest.fn().mockResolvedValue({
+    id: 'mock-member',
+    firstName: 'Test',
+    lastName: 'Member',
+  }),
 }))
 
 jest.mock('../utils/utils', () => ({
@@ -37,7 +52,13 @@ jest.mock('../utils/utils', () => ({
 
 import servantResolvers from './servant-resolver-factory'
 import { SERVANT_MUTATIONS } from './servant-config'
-import { MakeServant, RemoveServant } from './make-remove-servants'
+import {
+  AddAssistantAdmin,
+  MakeServant,
+  PromoteAssistantAdmin,
+  RemoveAssistantAdmin,
+  RemoveServant,
+} from './make-remove-servants'
 import { isAuth } from '../utils/utils'
 import type { Context } from '../utils/neo4j-types'
 import type { Member } from '../utils/types'
@@ -251,5 +272,141 @@ describe('SM4 — factory contract: context and args forwarded to handler unchan
 
     const [[, calledArgs]] = (MakeServant as jest.Mock).mock.calls
     expect(calledArgs).toBe(mockArgs)
+  })
+})
+
+describe('Multi-admin assistant mutation routing & Stream Teller mirroring', () => {
+  const { permitAdmin } =
+    jest.requireActual('../permissions') as typeof import('../permissions')
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it.each([
+    ['Oversight', 'Denomination'],
+    ['Campus', 'Oversight'],
+    ['Stream', 'Campus'],
+    ['Council', 'Stream'],
+    ['Governorship', 'Council'],
+  ] as const)(
+    'routes Add/Remove/Promote%sAssistantAdmin to their handlers with permitAdmin(%s)',
+    async (level, parentLevel) => {
+      const expectedMirror =
+        level === 'Stream' ? [{ mirrorStreamTeller: true }] : []
+
+      await servantResolvers[`Add${level}AssistantAdmin`](
+        null,
+        mockArgs,
+        mockContext
+      )
+      expect(AddAssistantAdmin).toHaveBeenCalledWith(
+        mockContext,
+        mockArgs,
+        permitAdmin(parentLevel),
+        level,
+        ...expectedMirror
+      )
+
+      await servantResolvers[`Remove${level}AssistantAdmin`](
+        null,
+        mockArgs,
+        mockContext
+      )
+      expect(RemoveAssistantAdmin).toHaveBeenCalledWith(
+        mockContext,
+        mockArgs,
+        permitAdmin(parentLevel),
+        level,
+        ...expectedMirror
+      )
+
+      await servantResolvers[`Promote${level}AssistantAdmin`](
+        null,
+        mockArgs,
+        mockContext
+      )
+      expect(PromoteAssistantAdmin).toHaveBeenCalledWith(
+        mockContext,
+        mockArgs,
+        permitAdmin(parentLevel),
+        level
+      )
+    }
+  )
+
+  it('mirrors AddStreamAssistantAdmin onto Stream Teller inside AddAssistantAdmin', async () => {
+    const streamArgs = { streamId: 'stream_1', adminId: 'member_1' } as unknown as Member
+    await servantResolvers['AddStreamAssistantAdmin'](
+      null,
+      streamArgs,
+      mockContext
+    )
+
+    expect(AddAssistantAdmin).toHaveBeenCalledWith(
+      mockContext,
+      streamArgs,
+      permitAdmin('Campus'),
+      'Stream',
+      { mirrorStreamTeller: true }
+    )
+    expect(MakeServant).not.toHaveBeenCalled()
+    expect(RemoveServant).not.toHaveBeenCalled()
+  })
+
+  it('mirrors RemoveStreamAssistantAdmin onto Stream Teller inside RemoveAssistantAdmin', async () => {
+    const streamArgs = { streamId: 'stream_1', adminId: 'member_1' } as unknown as Member
+    await servantResolvers['RemoveStreamAssistantAdmin'](
+      null,
+      streamArgs,
+      mockContext
+    )
+
+    expect(RemoveAssistantAdmin).toHaveBeenCalledWith(
+      mockContext,
+      streamArgs,
+      permitAdmin('Campus'),
+      'Stream',
+      { mirrorStreamTeller: true }
+    )
+    expect(MakeServant).not.toHaveBeenCalled()
+    expect(RemoveServant).not.toHaveBeenCalled()
+  })
+
+  it('mirrors MakeStreamAdmin and RemoveStreamAdmin onto Stream Teller inside MakeServant / RemoveServant', async () => {
+    const streamArgs = { streamId: 'stream_1', adminId: 'member_1' } as unknown as Member
+    await servantResolvers['MakeStreamAdmin'](null, streamArgs, mockContext)
+    expect(MakeServant).toHaveBeenCalledWith(
+      mockContext,
+      streamArgs,
+      permitAdmin('Campus'),
+      'Stream',
+      'Admin',
+      { mirrorStreamTeller: true }
+    )
+
+    await servantResolvers['RemoveStreamAdmin'](null, streamArgs, mockContext)
+    expect(RemoveServant).toHaveBeenCalledWith(
+      mockContext,
+      streamArgs,
+      permitAdmin('Campus'),
+      'Stream',
+      'Admin',
+      undefined,
+      { mirrorStreamTeller: true }
+    )
+  })
+
+  it('does NOT mirror PromoteStreamAssistantAdmin onto Stream Teller', async () => {
+    const streamArgs = { streamId: 'stream_1', adminId: 'member_1' } as unknown as Member
+    await servantResolvers['PromoteStreamAssistantAdmin'](
+      null,
+      streamArgs,
+      mockContext
+    )
+
+    expect(PromoteAssistantAdmin).toHaveBeenCalledTimes(1)
+    expect(MakeServant).not.toHaveBeenCalled()
+    expect(RemoveServant).not.toHaveBeenCalled()
   })
 })

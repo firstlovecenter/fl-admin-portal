@@ -2,11 +2,14 @@ import { ChurchContext } from 'contexts/ChurchContext'
 import { ChurchLevelLower } from 'global-types'
 import { useContext, useMemo } from 'react'
 import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { ArrowRightLeft } from 'lucide-react'
 import {
   Bar,
   BarChart,
   CartesianGrid,
   LabelList,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -15,6 +18,7 @@ import {
 import { capitalise } from '../../global-utils'
 import { Skeleton } from 'components/ui/skeleton'
 import { GraphTypes } from 'pages/services/graphs/graphs-utils'
+import type { LeadershipHandover } from 'pages/services/graphs/leader-trends/LeaderTrendsQueries'
 
 type ChurchGraphProps = {
   loading?: boolean
@@ -31,6 +35,7 @@ type ChurchGraphProps = {
   // distinctly so the projection legend reads naturally.
   stat1Color?: string
   stat2Color?: string
+  handovers?: LeadershipHandover[]
 }
 
 const compactNumberFormatter = new Intl.NumberFormat('en', {
@@ -239,15 +244,53 @@ const ChurchGraph = (props: ChurchGraphProps) => {
     church,
     stat1Color,
     stat2Color,
+    handovers,
   } = props
   const { clickCard } = useContext(ChurchContext)
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   // Input is expected ascending (oldest → newest) — see `getServiceGraphData`
   // and the shepherding-control `sliceWindowedRecords`. Recharts renders the
   // array left-to-right verbatim, so ASC input = oldest-on-left, which is
   // what the FL dashboards have always promised.
   const sortedData = useMemo(() => [...(churchData ?? [])], [churchData])
+
+  const visibleHandovers = useMemo(() => {
+    if (!handovers || handovers.length <= 1 || sortedData.length === 0) {
+      return []
+    }
+    const barEntries = sortedData
+      .map((d) => ({
+        weekLabel: d?.weekLabel as string | undefined,
+        sortKey: Number(d?.year ?? 0) * 100 + Number(d?.week ?? 0),
+      }))
+      .filter((b) => Boolean(b.weekLabel) && b.sortKey > 0)
+
+    if (barEntries.length === 0) return []
+    const minKey = barEntries[0].sortKey
+    const maxKey = barEntries[barEntries.length - 1].sortKey
+
+    // Skip the founding tenure (index 0); mark actual leadership handovers inside this window.
+    return handovers
+      .slice(1)
+      .map((h) => {
+        const key = Number(h.year) * 100 + Number(h.week)
+        if (key < minKey || key > maxKey) return null
+        const matched =
+          barEntries.find((b) => b.sortKey === key) ??
+          barEntries.find((b) => b.sortKey >= key)
+        if (!matched?.weekLabel) return null
+        return {
+          ...h,
+          matchedWeekLabel: matched.weekLabel,
+        }
+      })
+      .filter(
+        (item): item is LeadershipHandover & { matchedWeekLabel: string } =>
+          item !== null
+      )
+  }, [handovers, sortedData])
 
   const dataMax = useMemo(() => {
     const safeMax = (key: string) => {
@@ -378,6 +421,17 @@ const ChurchGraph = (props: ChurchGraphProps) => {
                 content={<ChartTooltip />}
               />
 
+              {visibleHandovers.map((h) => (
+                <ReferenceLine
+                  key={h.serviceLogId}
+                  x={h.matchedWeekLabel}
+                  yAxisId="left"
+                  stroke="hsl(var(--warning))"
+                  strokeDasharray="4 4"
+                  strokeWidth={2}
+                />
+              ))}
+
               <Bar
                 name={capitalise(stat1)}
                 dataKey={stat1}
@@ -417,6 +471,37 @@ const ChurchGraph = (props: ChurchGraphProps) => {
           </ResponsiveContainer>
         )}
       </div>
+
+      {!loading && visibleHandovers.length > 0 && (
+        <div
+          className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5"
+          data-testid="chart-handovers"
+        >
+          {visibleHandovers.map((h) => (
+            <button
+              key={h.serviceLogId}
+              type="button"
+              onClick={() => {
+                clickCard({ id: h.leaderId, __typename: 'Member' })
+                navigate(`/member/trends?memberId=${encodeURIComponent(h.leaderId)}`)
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-left text-xs font-medium text-foreground transition-colors hover:bg-warning/20 active:scale-[0.99]"
+            >
+              <ArrowRightLeft
+                className="h-3.5 w-3.5 shrink-0 text-warning"
+                aria-hidden="true"
+              />
+              <span className="tabular-nums font-semibold">
+                {h.matchedWeekLabel}
+              </span>
+              <span className="text-muted-foreground">·</span>
+              <span className="truncate max-w-[180px] sm:max-w-none">
+                {t('services.graphs.handoverTo', { name: h.leaderName })}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

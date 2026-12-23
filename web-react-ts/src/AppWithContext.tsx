@@ -19,7 +19,11 @@ import {
   memberGrids,
   quickFacts,
 } from 'pages/directory/directoryRoutes'
-import { graphs, services } from 'pages/services/servicesRoutes'
+import {
+  graphs,
+  leaderTrendsPrintRoutes,
+  services,
+} from 'pages/services/servicesRoutes'
 import { arrivals } from 'pages/arrivals/arrivalsRoutes'
 import { reconciliation } from 'pages/reconciliation/reconRoutes'
 import PageNotFound from 'pages/page-not-found/PageNotFound'
@@ -231,6 +235,19 @@ const AppWithContext = () => {
                     {shepherdingControlProjector.map((route, i) => (
                       <Route
                         key={`shepherding-projector-${i}`}
+                        path={route.path}
+                        element={
+                          <ProtectedRoute roles={route.roles ?? ['all']}>
+                            <Suspense fallback={<LoadingScreen />}>
+                              <route.element />
+                            </Suspense>
+                          </ProtectedRoute>
+                        }
+                      />
+                    ))}
+                    {leaderTrendsPrintRoutes.map((route, i) => (
+                      <Route
+                        key={`leader-trends-print-${i}`}
                         path={route.path}
                         element={
                           <ProtectedRoute roles={route.roles ?? ['all']}>

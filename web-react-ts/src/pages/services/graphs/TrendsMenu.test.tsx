@@ -52,5 +52,32 @@ describe('TrendsMenu', () => {
     expect(screen.getByText('Trends')).toBeInTheDocument()
     expect(screen.getByText('Last 4 Weeks')).toBeInTheDocument()
     expect(screen.getByText('Quick Facts')).toBeInTheDocument()
+    expect(screen.queryByText('Leader Trends')).not.toBeInTheDocument()
+  })
+
+  it('shows Leader Trends card only for adminOversight and adminDenomination', () => {
+    render(
+      <MemoryRouter>
+        <ChurchContext.Provider value={{ clickCard: vi.fn() }}>
+          <MemberContext.Provider
+            value={{
+              currentUser: {
+                id: 'user-2',
+                roles: ['adminOversight'],
+                currentChurch: {
+                  id: 'ov-1',
+                  name: 'Test Oversight',
+                  __typename: 'Oversight',
+                },
+              },
+            }}
+          >
+            <TrendsMenu />
+          </MemberContext.Provider>
+        </ChurchContext.Provider>
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText('Leader Trends')).toBeInTheDocument()
   })
 })

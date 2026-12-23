@@ -10,6 +10,7 @@
     "repeatingTreasurers": "You cannot choose the same treasurer twice!",
     "vacation_cannot_fill_service": "You cannnot have service if you are on vacation. Please conntact your admin!",
     "no_double_form_filling": "You have already filled your service form this week!",
+    "no_leader_for_service": "You must set a leader over this church before you can fill this form",
     "no_duplicate_email_or_whatsapp": "A member with this email address/whatsapp number already exists in the database",
     "not_stream_service_day": "You cannot fill this form today. It is not your stream service day",
     "service_date_out_of_week": "You can only fill forms for this week",
