@@ -102,6 +102,7 @@ const DetailsCampus = () => {
         leader={gathering?.leader}
         churchType={gathering?.__typename}
         admin={gathering?.admin}
+        assistantAdmins={gathering?.assistantAdmins}
         subChurch="Stream"
         details={details}
         editlink="/campus/editcampus"

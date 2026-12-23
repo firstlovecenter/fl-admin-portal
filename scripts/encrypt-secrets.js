@@ -21,9 +21,6 @@ async function main() {
     path: 'api/src/functions/gsheets-accra-background/secrets.js',
   })
   secrets.build(payload, {
-    path: 'api/src/functions/gsheets-accra-new-members/secrets.js',
-  })
-  secrets.build(payload, {
     path: 'api/src/functions/gsheets-update-outaccra-background/secrets.js',
   })
   secrets.build(payload, {

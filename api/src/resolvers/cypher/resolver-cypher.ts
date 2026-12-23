@@ -310,18 +310,22 @@ MERGE (log)-[:RECORDED_ON]->(today)
 RETURN node as member
 `
 
+// Returns the member's properties as they were before the delete, so
+// MakeMemberInactive can still answer its `Member` with the id and name of
+// the member it removed.
 export const removeDuplicateMember = `
 MATCH (member:Member {id:$id})
+WITH member, properties(member) AS snapshot
 SET member:Inactive, member:DuplicateMember
 REMOVE member:Active, member:Member
 
-WITH member 
+WITH member, snapshot
 CREATE (log:HistoryLog)
 SET log.id = apoc.create.uuid(),
 log.timeStamp = datetime(),
 log.historyRecord = $reason
 
-WITH log, member 
+WITH log, member, snapshot
 MATCH (member)-[:BELONGS_TO]->(church)
 MATCH (admin:Member {id:$jwt.userId})
 MERGE (today:TimeGraph {date: date()})
@@ -330,7 +334,9 @@ MERGE (member)-[:HAS_HISTORY]->(log)
 MERGE (church)-[:HAS_HISTORY]->(log)
 MERGE (log)-[:RECORDED_ON]->(today)
 
+WITH DISTINCT member, snapshot
 DETACH DELETE member
+RETURN snapshot AS member
 `
 
 // `Member.basonta` (= `(:Member)-[:BELONGS_TO]->(:Basonta)`) is modelled

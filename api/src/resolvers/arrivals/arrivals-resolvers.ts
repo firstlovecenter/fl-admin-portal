@@ -25,6 +25,7 @@ import {
   permitBacentaBussingAdmin,
 } from '../permissions'
 import { MakeServant, RemoveServant } from '../directory/make-remove-servants'
+import { withMemberReadBack, withReadBack } from '../utils/read-back-node'
 import {
   aggregateVehicleBussingRecordData,
   checkArrivalTimeFromVehicle,
@@ -203,136 +204,155 @@ const applyVehicleSupport = async (
 
 const GHANA_LOCAL_MOBILE_REGEX = /^0[2-9]\d{8}$/
 
+// Same as SYN-299: the servant mutations below return a Member built for the
+// Apollo cache, with no history. withMemberReadBack reads the member back so
+// every field the caller selected (including non-null `history`) is answered.
 export const arrivalsMutation = {
-  MakeGovernorshipArrivalsAdmin: async (
-    object: any,
-    args: any,
-    context: Context
-  ) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Stream')],
-      'Governorship',
-      'ArrivalsAdmin'
-    ),
-  RemoveGovernorshipArrivalsAdmin: async (
-    object: any,
-    args: any,
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Stream')],
-      'Governorship',
-      'ArrivalsAdmin'
-    ),
-  MakeCouncilArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Council'), ...permitArrivals('Stream')],
-      'Council',
-      'ArrivalsAdmin'
-    ),
-  RemoveCouncilArrivalsAdmin: async (
-    object: any,
-    args: any,
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Council'), ...permitArrivals('Stream')],
-      'Council',
-      'ArrivalsAdmin'
-    ),
-  MakeStreamArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Campus')],
-      'Stream',
-      'ArrivalsAdmin'
-    ),
-  RemoveStreamArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Campus')],
-      'Stream',
-      'ArrivalsAdmin'
-    ),
-  MakeCampusArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
-      'Campus',
-      'ArrivalsAdmin'
-    ),
-  RemoveCampusArrivalsAdmin: async (object: any, args: any, context: Context) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
-      'Campus',
-      'ArrivalsAdmin'
-    ),
+  MakeGovernorshipArrivalsAdmin: withMemberReadBack(
+    'MakeGovernorshipArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Stream')],
+        'Governorship',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveGovernorshipArrivalsAdmin: withMemberReadBack(
+    'RemoveGovernorshipArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Stream')],
+        'Governorship',
+        'ArrivalsAdmin'
+      )
+  ),
+  MakeCouncilArrivalsAdmin: withMemberReadBack(
+    'MakeCouncilArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Council'), ...permitArrivals('Stream')],
+        'Council',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveCouncilArrivalsAdmin: withMemberReadBack(
+    'RemoveCouncilArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Council'), ...permitArrivals('Stream')],
+        'Council',
+        'ArrivalsAdmin'
+      )
+  ),
+  MakeStreamArrivalsAdmin: withMemberReadBack(
+    'MakeStreamArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Campus')],
+        'Stream',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveStreamArrivalsAdmin: withMemberReadBack(
+    'RemoveStreamArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Campus')],
+        'Stream',
+        'ArrivalsAdmin'
+      )
+  ),
+  MakeCampusArrivalsAdmin: withMemberReadBack(
+    'MakeCampusArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
+        'Campus',
+        'ArrivalsAdmin'
+      )
+  ),
+  RemoveCampusArrivalsAdmin: withMemberReadBack(
+    'RemoveCampusArrivalsAdmin',
+    async (object: any, args: any, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Campus'), ...permitArrivals('Oversight')],
+        'Campus',
+        'ArrivalsAdmin'
+      )
+  ),
 
   // ARRIVALS HELPERS
-  MakeStreamArrivalsCounter: async (
-    object: never,
-    args: { arrivalsCounterId: string; streamId: string },
-    context: Context
-  ) => {
-    checkIfSelf(args.arrivalsCounterId, context.jwt?.userId)
+  MakeStreamArrivalsCounter: withMemberReadBack(
+    'MakeStreamArrivalsCounter',
+    async (
+      object: never,
+      args: { arrivalsCounterId: string; streamId: string },
+      context: Context
+    ) => {
+      checkIfSelf(args.arrivalsCounterId, context.jwt?.userId)
 
-    return MakeServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Stream')],
-      'Stream',
-      'ArrivalsCounter'
-    )
-  },
-  RemoveStreamArrivalsCounter: async (
-    object: never,
-    args: { arrivalsCounterId: string; streamId: string },
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdmin('Stream'), ...permitArrivals('Stream')],
-      'Stream',
-      'ArrivalsCounter'
-    ),
-  MakeCouncilArrivalsPayer: async (
-    object: never,
-    args: never,
-    context: Context
-  ) =>
-    MakeServant(
-      context,
-      args,
-      [...permitAdminArrivals('Campus')],
-      'Council',
-      'ArrivalsPayer'
-    ),
-  RemoveCouncilArrivalsPayer: async (
-    object: never,
-    args: never,
-    context: Context
-  ) =>
-    RemoveServant(
-      context,
-      args,
-      [...permitAdminArrivals('Campus')],
-      'Council',
-      'ArrivalsPayer'
-    ),
+      return MakeServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Stream')],
+        'Stream',
+        'ArrivalsCounter'
+      )
+    }
+  ),
+  RemoveStreamArrivalsCounter: withMemberReadBack(
+    'RemoveStreamArrivalsCounter',
+    async (
+      object: never,
+      args: { arrivalsCounterId: string; streamId: string },
+      context: Context
+    ) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdmin('Stream'), ...permitArrivals('Stream')],
+        'Stream',
+        'ArrivalsCounter'
+      )
+  ),
+  MakeCouncilArrivalsPayer: withMemberReadBack(
+    'MakeCouncilArrivalsPayer',
+    async (object: never, args: never, context: Context) =>
+      MakeServant(
+        context,
+        args,
+        [...permitAdminArrivals('Campus')],
+        'Council',
+        'ArrivalsPayer'
+      )
+  ),
+  RemoveCouncilArrivalsPayer: withMemberReadBack(
+    'RemoveCouncilArrivalsPayer',
+    async (object: never, args: never, context: Context) =>
+      RemoveServant(
+        context,
+        args,
+        [...permitAdminArrivals('Campus')],
+        'Council',
+        'ArrivalsPayer'
+      )
+  ),
 
   // SYN-185 — was an SDL @cypher mutation gated on role strings only, so any
   // campus/stream arrivals admin could overwrite ANY bacenta's top-ups (which
@@ -340,177 +360,189 @@ export const arrivalsMutation = {
   // the old @authentication accepted, plus assertChurchScope binds the write to
   // a bacenta within the caller's authority. Out-of-scope calls throw a friendly
   // FORBIDDEN before any write or HistoryLog.
-  UpdateBacentaBussingDetails: async (
-    object: never,
-    args: {
-      bacentaId: string
-      sprinterTopUp: number
-      urvanTopUp: number
-      outbound: boolean
-    },
-    context: Context
-  ) => {
-    isAuth(permitBacentaBussingAdmin(), context.jwt?.roles)
-    await assertChurchScope(context, args.bacentaId)
+  UpdateBacentaBussingDetails: withReadBack(
+    'bacentas',
+    'UpdateBacentaBussingDetails',
+    async (
+      object: never,
+      args: {
+        bacentaId: string
+        sprinterTopUp: number
+        urvanTopUp: number
+        outbound: boolean
+      },
+      context: Context
+    ) => {
+      isAuth(permitBacentaBussingAdmin(), context.jwt?.roles)
+      await assertChurchScope(context, args.bacentaId)
 
-    // These top-ups drive driver-payout amounts — reject negative/non-finite
-    // values server-side (ADR-005). GraphQL Float! already blocks NaN/Infinity;
-    // the finite check is belt-and-suspenders.
-    if (
-      !Number.isFinite(args.sprinterTopUp) ||
-      !Number.isFinite(args.urvanTopUp) ||
-      args.sprinterTopUp < 0 ||
-      args.urvanTopUp < 0
-    ) {
-      throw badRequest('Top-up amounts must be zero or a positive number.')
-    }
+      // These top-ups drive driver-payout amounts — reject negative/non-finite
+      // values server-side (ADR-005). GraphQL Float! already blocks NaN/Infinity;
+      // the finite check is belt-and-suspenders.
+      if (
+        !Number.isFinite(args.sprinterTopUp) ||
+        !Number.isFinite(args.urvanTopUp) ||
+        args.sprinterTopUp < 0 ||
+        args.urvanTopUp < 0
+      ) {
+        throw badRequest('Top-up amounts must be zero or a positive number.')
+      }
 
-    const session = context.executionContext.session()
-    try {
-      const response = await session.executeWrite((tx) =>
-        tx.run(updateBacentaBussingDetails, {
-          bacentaId: args.bacentaId,
-          sprinterTopUp: args.sprinterTopUp,
-          urvanTopUp: args.urvanTopUp,
-          outbound: args.outbound,
-          userId: context.jwt?.userId,
-        })
-      )
-      return response.records[0]?.get('bacenta')
-    } catch (error: any) {
-      throwToSentry('Error updating bacenta bussing details', error)
-      throw error
-    } finally {
-      await session.close()
+      const session = context.executionContext.session()
+      try {
+        const response = await session.executeWrite((tx) =>
+          tx.run(updateBacentaBussingDetails, {
+            bacentaId: args.bacentaId,
+            sprinterTopUp: args.sprinterTopUp,
+            urvanTopUp: args.urvanTopUp,
+            outbound: args.outbound,
+            userId: context.jwt?.userId,
+          })
+        )
+        return response.records[0]?.get('bacenta')
+      } catch (error: any) {
+        throwToSentry('Error updating bacenta bussing details', error)
+        throw error
+      } finally {
+        await session.close()
+      }
     }
-  },
+  ),
   // SYN-185 — companion to UpdateBacentaBussingDetails. Gated to the bacenta's
   // own leader; assertChurchScope confirms the leader actually leads the target
   // bacenta rather than trusting the bacentaId argument.
-  UpdateBusPaymentDetails: async (
-    object: never,
-    args: {
-      bacentaId: string
-      mobileNetwork: string
-      momoName: string
-      momoNumber: string
-    },
-    context: Context
-  ) => {
-    isAuth(['leaderBacenta'], context.jwt?.roles)
-    await assertChurchScope(context, args.bacentaId)
+  UpdateBusPaymentDetails: withReadBack(
+    'bacentas',
+    'UpdateBusPaymentDetails',
+    async (
+      object: never,
+      args: {
+        bacentaId: string
+        mobileNetwork: string
+        momoName: string
+        momoNumber: string
+      },
+      context: Context
+    ) => {
+      isAuth(['leaderBacenta'], context.jwt?.roles)
+      await assertChurchScope(context, args.bacentaId)
 
-    const session = context.executionContext.session()
-    try {
-      const response = await session.executeWrite((tx) =>
-        tx.run(updateBusPaymentDetails, {
-          bacentaId: args.bacentaId,
-          mobileNetwork: args.mobileNetwork,
-          momoName: args.momoName,
-          momoNumber: args.momoNumber,
-          userId: context.jwt?.userId,
+      const session = context.executionContext.session()
+      try {
+        const response = await session.executeWrite((tx) =>
+          tx.run(updateBusPaymentDetails, {
+            bacentaId: args.bacentaId,
+            mobileNetwork: args.mobileNetwork,
+            momoName: args.momoName,
+            momoNumber: args.momoNumber,
+            userId: context.jwt?.userId,
+          })
+        )
+        return response.records[0]?.get('bacenta')
+      } catch (error: any) {
+        throwToSentry('Error updating bus payment details', error)
+        throw error
+      } finally {
+        await session.close()
+      }
+    }
+  ),
+  UploadMobilisationPicture: withReadBack(
+    'bussingRecords',
+    'UploadMobilisationPicture',
+    async (
+      object: any,
+      args: {
+        bacentaId: string
+        serviceDate: string
+        mobilisationPicture: string
+      },
+      context: Context
+    ) => {
+      const session = context.executionContext.session()
+      isAuth(['leaderBacenta'], context.jwt?.roles)
+      await assertChurchScope(context, args.bacentaId)
+
+      const recordResponse = rearrangeCypherObject(
+        await session.run(checkArrivalTimes, args)
+      )
+
+      await checkServantHasCurrentHistory(session, context, {
+        churchId: args.bacentaId,
+      })
+      const preMobCheck = rearrangeCypherObject(
+        await session.run(checkIfPreMobilisationFilled, args)
+      )
+      // SYN-272: these three are refusals the leader can act on (already sent
+      // from another tab or device, window closed, no momo number yet), so
+      // BAD_USER_INPUT (WARN, SYN-253), not a plain Error.
+      if (preMobCheck.status) {
+        throw badRequest('You have already filled the pre-mobilisation form')
+      }
+
+      const stream = recordResponse.stream.properties
+      const mobilisationEndTime = new Date(
+        new Date().toISOString().slice(0, 10) +
+          new Date(stream.mobilisationEndTime).toISOString().slice(10)
+      )
+      const today = new Date()
+
+      if (today > mobilisationEndTime) {
+        throw badRequest('It is now past the time for mobilisation. Thank you!')
+      }
+
+      const checkBacentaMomo = rearrangeCypherObject(
+        await session.run(checkBacentaMomoDetails, args)
+      )
+
+      if (
+        !checkBacentaMomo?.momoNumber &&
+        (parseNeoNumber(checkBacentaMomo.sprinterTopUp) ||
+          parseNeoNumber(checkBacentaMomo.urvanTopUp))
+      ) {
+        throw badRequest(
+          'You need a mobile money number before filling this form'
+        )
+      }
+
+      const response = rearrangeCypherObject(
+        await session.run(uploadMobilisationPicture, {
+          ...args,
+          jwt: context.jwt,
         })
       )
-      return response.records[0]?.get('bacenta')
-    } catch (error: any) {
-      throwToSentry('Error updating bus payment details', error)
-      throw error
-    } finally {
-      await session.close()
-    }
-  },
-  UploadMobilisationPicture: async (
-    object: any,
-    args: {
-      bacentaId: string
-      serviceDate: string
-      mobilisationPicture: string
-    },
-    context: Context
-  ) => {
-    const session = context.executionContext.session()
-    isAuth(['leaderBacenta'], context.jwt?.roles)
-    await assertChurchScope(context, args.bacentaId)
 
-    const recordResponse = rearrangeCypherObject(
-      await session.run(checkArrivalTimes, args)
-    )
+      const bacenta = response.bacenta.properties
+      const bussingRecord = response.bussingRecord.properties
+      const date = response.date.properties
 
-    await checkServantHasCurrentHistory(session, context, {
-      churchId: args.bacentaId,
-    })
-    const preMobCheck = rearrangeCypherObject(
-      await session.run(checkIfPreMobilisationFilled, args)
-    )
-    // SYN-272: these three are refusals the leader can act on (already sent
-    // from another tab or device, window closed, no momo number yet), so
-    // BAD_USER_INPUT (WARN, SYN-253), not a plain Error.
-    if (preMobCheck.status) {
-      throw badRequest('You have already filled the pre-mobilisation form')
-    }
-
-    const stream = recordResponse.stream.properties
-    const mobilisationEndTime = new Date(
-      new Date().toISOString().slice(0, 10) +
-        new Date(stream.mobilisationEndTime).toISOString().slice(10)
-    )
-    const today = new Date()
-
-    if (today > mobilisationEndTime) {
-      throw badRequest('It is now past the time for mobilisation. Thank you!')
-    }
-
-    const checkBacentaMomo = rearrangeCypherObject(
-      await session.run(checkBacentaMomoDetails, args)
-    )
-
-    if (
-      !checkBacentaMomo?.momoNumber &&
-      (parseNeoNumber(checkBacentaMomo.sprinterTopUp) ||
-        parseNeoNumber(checkBacentaMomo.urvanTopUp))
-    ) {
-      throw badRequest(
-        'You need a mobile money number before filling this form'
-      )
-    }
-
-    const response = rearrangeCypherObject(
-      await session.run(uploadMobilisationPicture, {
-        ...args,
-        jwt: context.jwt,
-      })
-    )
-
-    const bacenta = response.bacenta.properties
-    const bussingRecord = response.bussingRecord.properties
-    const date = response.date.properties
-
-    const returnToCache = {
-      id: bussingRecord.id,
-      attendance: bussingRecord.attendance,
-      mobilisationPicture: bussingRecord.mobilisationPicture,
-      serviceLog: {
-        bacenta: [
-          {
-            id: bacenta.id,
-            stream_name: response.stream_name,
-            bussing: [
-              {
-                id: bussingRecord.id,
-                serviceDate: {
-                  date: date.date,
+      const returnToCache = {
+        id: bussingRecord.id,
+        attendance: bussingRecord.attendance,
+        mobilisationPicture: bussingRecord.mobilisationPicture,
+        serviceLog: {
+          bacenta: [
+            {
+              id: bacenta.id,
+              stream_name: response.stream_name,
+              bussing: [
+                {
+                  id: bussingRecord.id,
+                  serviceDate: {
+                    date: date.date,
+                  },
+                  week: response.week,
+                  mobilisationPicture: bussingRecord.mobilisationPicture,
                 },
-                week: response.week,
-                mobilisationPicture: bussingRecord.mobilisationPicture,
-              },
-            ],
-          },
-        ],
-      },
-    }
+              ],
+            },
+          ],
+        },
+      }
 
-    return returnToCache
-  },
+      return returnToCache
+    }
+  ),
   RecordVehicleFromBacenta: async (
     object: never,
     args: {

@@ -30,6 +30,8 @@ import {
   GraphTypes,
 } from './graphs-utils'
 import { getGraphPageLabels, oversightGraphOptions } from './graph-labels'
+import { useChurchHandovers } from './leader-trends/useChurchHandovers'
+import LeaderTrendsShortcut from './leader-trends/LeaderTrendsShortcut'
 
 const TREND_HISTORY_WEEKS = 24
 const WINDOW_SIZE = 4
@@ -45,6 +47,7 @@ const OversightGraphs = () => {
   const graphOptions = useMemo(() => oversightGraphOptions(t), [t])
   const { oversightId } = useContext(ChurchContext)
   const { currentUser } = useContext(MemberContext)
+  const { handovers } = useChurchHandovers(oversightId)
   const [graphs, setGraphs] = useState<GraphTypes>('services')
   const [windowEnd, setWindowEnd] = useState<number | null>(null)
 
@@ -194,12 +197,13 @@ const OversightGraphs = () => {
         </StickyPageHeader>
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 lg:px-6 lg:py-8">
           <Card>
-            <CardContent className="px-4 py-3 sm:px-5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <LeaderAvatar
                 leader={oversight?.leader}
                 leaderTitle={labels.leaderTitle}
                 loading={!oversight}
               />
+              <LeaderTrendsShortcut leader={oversight?.leader} />
             </CardContent>
           </Card>
 
@@ -274,6 +278,7 @@ const OversightGraphs = () => {
                 churchData={windowedData}
                 church="oversight"
                 graphType={graphs}
+                handovers={handovers}
               />
             </CardContent>
             <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-3 sm:px-5">

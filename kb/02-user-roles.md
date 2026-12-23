@@ -68,6 +68,7 @@ Always use these helpers, never hand-build a `Role[]` for a route or `isAuth` ca
 | `permitArrivalsPayer()` | `['arrivalsPayerCouncil']` | Payer UI |
 | `permitLeaderAdminArrivals(level)` | Leader + Admin + Arrivals | Mixed-purpose pages |
 | `permitAdminArrivals(level)` | Admin + Arrivals | Admin + arrivals pages |
+| `permitArrivalsExport(level)` | `permitLeaderAdminArrivals(level)` + Payer at `Council` only; never the Counter | Downloading the arrivals export — the Download button and `handleArrivalsDownload` (SYN-294). Always paired with a per-church check: `useCan` (inside `useCanExportArrivals`) on the FE, `assertArrivalsExportScope` on the API |
 | `permitTellerStream()` | `['tellerStream']` | Banking confirmation UI |
 | `permitConfirmOffering()` | `permitTellerStream()` + `permitAdmin('Stream')` (no `fishers`) | Confirming an offering by hand on any church level's service (SYN-266). Always paired with a per-church check |
 | `permitMe(level)` | Leader + Admin + Arrivals helpers + Teller | The standard "any privileged user at this level" gate |
@@ -91,6 +92,7 @@ question — flag it before changing the helper.
 | Fill a bussing record | `permitLeaderAdmin('Bacenta')` |
 | View arrivals dashboard | `permitArrivals(level)` |
 | Pay a vehicle | `permitArrivalsPayer()` |
+| Download the arrivals export (SYN-294) | `permitArrivalsExport(level)`, then `assertArrivalsExportScope` on the church (leader / admin / arrivals-admin edges on it or above, or the payer edge on that Council itself; counter and teller edges never count) — a Payer downloads their own Council; a Counter never downloads |
 | Count arrived members | `permitArrivalsCounter()` |
 | Approve an account expense | `permitAdmin(level)` at Council/Campus/Oversight |
 

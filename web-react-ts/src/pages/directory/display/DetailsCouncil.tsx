@@ -70,6 +70,7 @@ const DetailsCouncil = () => {
         churchId={councilId}
         leader={council?.leader}
         admin={council?.admin}
+        assistantAdmins={council?.assistantAdmins}
         churchType={council?.__typename}
         subChurch="Governorship"
         details={details}
