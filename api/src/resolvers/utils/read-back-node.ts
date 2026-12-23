@@ -104,8 +104,14 @@ export const readBackOrWritten = async <T>(
   written: T,
   label: string
 ): Promise<T> => {
-  const id = (written as { id?: unknown } | null | undefined)?.id
-  if (!info || typeof id !== 'string' || !id) return written
+  // Some writes hand back a driver Node (`RETURN record`) rather than a map;
+  // its id and scalars live under `properties`, and that plain row is what
+  // GraphQL can resolve, so it is also what the fallback returns.
+  const row = written as
+    { id?: unknown; properties?: { id?: unknown } } | null | undefined
+  const base = (row?.properties ?? written) as T
+  const id = row?.id ?? row?.properties?.id
+  if (!info || typeof id !== 'string' || !id) return base
 
   try {
     const readBack = await readBackNode<Partial<T>>(
@@ -114,32 +120,54 @@ export const readBackOrWritten = async <T>(
       listQueryField,
       id
     )
+    if (!readBack) return base
     // The read-back is already-executed data holding only the selected
-    // response keys, and the Member field resolvers run again on it. Keep the
+    // response keys, and the type's field resolvers run again on it. Keep the
     // write row underneath so resolvers built from scalars the caller did not
     // select (fullName needs firstName + lastName) still have them.
-    return readBack ? ({ ...written, ...readBack } as T) : written
+    //
+    // The read runs in its own session, so on a cluster it can miss the write
+    // that just committed. The write row's plain values (strings, numbers,
+    // booleans, null) are what this mutation set, e.g. transactionStatus or
+    // banked, so they win; the read-back supplies the computed and nested
+    // fields (history, relationships) the write row never had.
+    const writtenScalars = Object.fromEntries(
+      Object.entries(base as Record<string, unknown>).filter(
+        ([, value]) =>
+          value === null || (value !== undefined && typeof value !== 'object')
+      )
+    )
+    return { ...base, ...readBack, ...writtenScalars } as T
   } catch (error) {
     console.warn(
       `${label}: read-back failed, returning write row`,
       (error as Error)?.message
     )
-    return written
+    return base
   }
 }
 
 /**
- * Wraps a custom resolver that returns a Member built from its own write
- * Cypher (servant make/remove, …) so @cypher / relationship fields such as
- * the non-null `history` are filled in. Errors from the resolver itself are
- * untouched; only the read-back is allowed to fall back.
+ * Marks a resolver wrapped by withReadBack with the list query it reads back
+ * through, so a test can check every custom mutation that returns a node is
+ * covered and points at the right query.
  */
-export const withMemberReadBack =
-  <O, A, C, T>(
-    label: string,
-    resolver: (object: O, args: A, context: C) => Promise<T> | T
-  ) =>
-  async (
+export const READ_BACK_LIST_FIELD = Symbol('readBackListField')
+
+/**
+ * Wraps a custom mutation resolver that returns a node built from its own
+ * write Cypher (a member, a church, a service record, ...) so @cypher and
+ * relationship fields such as the non-null `history` are answered from a
+ * read-back through the generated list query (`members`, `bacentas`,
+ * `councils`, ...). Errors from the resolver itself are untouched; only the
+ * read-back is allowed to fall back to the write row.
+ */
+export const withReadBack = <O, A, C, T>(
+  listQueryField: string,
+  label: string,
+  resolver: (object: O, args: A, context: C) => Promise<T> | T
+) => {
+  const wrapped = async (
     object: O,
     args: A,
     context: C,
@@ -148,7 +176,18 @@ export const withMemberReadBack =
     readBackOrWritten(
       info,
       context,
-      'members',
+      listQueryField,
       await resolver(object, args, context),
       label
     )
+  Object.defineProperty(wrapped, READ_BACK_LIST_FIELD, {
+    value: listQueryField,
+  })
+  return wrapped
+}
+
+/** withReadBack for resolvers that return a Member (SYN-299). */
+export const withMemberReadBack = <O, A, C, T>(
+  label: string,
+  resolver: (object: O, args: A, context: C) => Promise<T> | T
+) => withReadBack('members', label, resolver)
