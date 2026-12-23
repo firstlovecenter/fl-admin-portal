@@ -15,9 +15,11 @@ import {
   GraphQLSchema,
 } from 'graphql'
 import {
+  READ_BACK_LIST_FIELD,
   readBackNode,
   readBackOrWritten,
   withMemberReadBack,
+  withReadBack,
 } from './read-back-node'
 
 const sdl = `
@@ -180,13 +182,58 @@ describe('readBackOrWritten', () => {
       graphql({ schema, source })
     })
 
-  it('returns the read-back over the write row when the node is found', async () => {
+  it('fills in from the read-back what the write row does not have', async () => {
     const { schema } = makeSchema(rows)
     const i = await info(schema, 'mutation { Reactivate(id: "m1") { name } }')
 
     await expect(
-      readBackOrWritten(i, {}, 'members', { id: 'm1', name: 'old' }, 'X')
+      readBackOrWritten(i, {}, 'members', { id: 'm1' }, 'X')
     ).resolves.toEqual({ id: 'm1', name: 'One' })
+  })
+
+  it('keeps the values the write set when the read-back disagrees (a stale read)', async () => {
+    const { schema } = makeSchema(rows)
+    const i = await info(
+      schema,
+      'mutation { Reactivate(id: "m1") { name history { id } } }'
+    )
+
+    // name: the read says 'One', the write just set 'new', and a cleared
+    // value stays cleared. A list on the write row (a cache-shaped partial
+    // list) gives way to the read.
+    await expect(
+      readBackOrWritten(
+        i,
+        {},
+        'members',
+        { id: 'm1', name: 'new', note: null, history: [{ id: 'partial' }] },
+        'X'
+      )
+    ).resolves.toEqual({
+      id: 'm1',
+      name: 'new',
+      note: null,
+      history: [{ id: 'l1' }, { id: 'l2' }, { id: 'l3' }],
+    })
+  })
+
+  it('reads back a driver Node row by its properties id', async () => {
+    const { schema, seenWhere } = makeSchema(rows)
+    const i = await info(schema, 'mutation { Reactivate(id: "m1") { name } }')
+    const node = { identity: 1, labels: ['Member'], properties: { id: 'm1' } }
+
+    // The read-back lands on the node's properties, not the Node wrapper.
+    await expect(
+      readBackOrWritten(i, {}, 'members', node, 'X')
+    ).resolves.toEqual({ id: 'm1', name: 'One' })
+    expect(seenWhere).toEqual([{ id: { eq: 'm1' } }])
+
+    // Nothing found: the Node's plain properties come back, which GraphQL can
+    // resolve (the Node wrapper itself has no `id` to answer with).
+    const missing = { ...node, properties: { id: 'missing' } }
+    await expect(
+      readBackOrWritten(i, {}, 'members', missing, 'X')
+    ).resolves.toBe(missing.properties)
   })
 
   it('returns the write row when nothing can be read back', async () => {
@@ -239,6 +286,28 @@ describe('withMemberReadBack', () => {
     expect(inner).toHaveBeenCalledWith('obj', {}, 'ctx')
     await expect(wrapped('obj', { fail: true }, 'ctx')).rejects.toThrow(
       'refused'
+    )
+  })
+})
+
+describe('withReadBack', () => {
+  it('reads back through the list query it is given and marks the resolver', async () => {
+    const inner = jest.fn(async () => ({ id: 'm1' }))
+    const wrapped = withReadBack('members', 'X', inner)
+    const { schema } = makeSchema(rows)
+    schema.getMutationType()!.getFields().Reactivate.resolve = wrapped as any
+
+    const result = await graphql({
+      schema,
+      source: 'mutation { Reactivate(id: "m1") { name } }',
+      contextValue: 'ctx',
+    })
+
+    expect(result.data).toEqual({ Reactivate: { name: 'One' } })
+    expect(inner).toHaveBeenCalledWith(undefined, { id: 'm1' }, 'ctx')
+    expect((wrapped as any)[READ_BACK_LIST_FIELD]).toBe('members')
+    expect((withMemberReadBack('Y', inner) as any)[READ_BACK_LIST_FIELD]).toBe(
+      'members'
     )
   })
 })
