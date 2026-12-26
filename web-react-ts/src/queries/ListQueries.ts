@@ -482,15 +482,6 @@ export const GET_DENOMINATIONS = gql`
   }
 `
 
-export const GET_MINISTRIES = gql`
-  query getMinistries {
-    ministries {
-      id
-      name
-    }
-  }
-`
-
 export const GET_CAMPUS_BASONTAS = gql`
   query getCampusBasontas($id: ID!) {
     campuses(where: { id: { eq: $id } }) {

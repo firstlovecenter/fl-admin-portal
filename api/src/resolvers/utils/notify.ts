@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda'
 import { loadSecrets } from '../secrets'
-import { throwToSentry } from './utils'
+import { summariseError, throwToSentry } from './utils'
 
 interface EmailPayload {
   from: string
@@ -127,7 +127,14 @@ const invokeNotificationLambda = async (
     // Parse response. Only the service's statusCode is logged — the body may
     // echo back PII (e.g. SMS recipient numbers), which must never reach logs.
     if (response.Payload) {
-      const result = JSON.parse(new TextDecoder().decode(response.Payload))
+      // A non-JSON payload must not reach the log: Node's JSON.parse error
+      // quotes the start of the text, which can carry a recipient address.
+      let result: { statusCode?: number; body?: unknown }
+      try {
+        result = JSON.parse(new TextDecoder().decode(response.Payload))
+      } catch {
+        throw new Error('Notification service returned a non-JSON payload')
+      }
 
       console.log('[Notification] Service status code:', result.statusCode)
 
@@ -159,6 +166,25 @@ const invokeNotificationLambda = async (
     return false
   } catch (error) {
     throwToSentry('Error sending notification via Lambda', error)
+    return false
+  }
+}
+
+/**
+ * Send an email, best effort. Every email caller (servant promotion and
+ * removal, create / close-down flows) sends after its write has landed, so a
+ * failed email must not turn a saved change into a 500 — the user would retry
+ * and duplicate the write. SYN-300 skipped the quota case (429); SYN-301 /
+ * SYN-302 extend that to any failure (a 502, a Lambda function error, an
+ * invoke error). The failure is logged once here, where it is handled
+ * (SYN-253), as the error message only — never the payload or recipient.
+ * SMS does not use this: OTP and payment callers must still see the throw.
+ */
+const sendEmailBestEffort = async (payload: EmailPayload): Promise<boolean> => {
+  try {
+    return await invokeNotificationLambda('/send-email', payload)
+  } catch (error) {
+    console.error('[Notification] Email not sent:', summariseError(error))
     return false
   }
 }
@@ -349,7 +375,7 @@ export const sendServantPromotionEmail = async (
     text: `Hi ${firstName} ${lastName}, Congratulations! You have been appointed to serve as the ${servantType} for ${churchName}. Please visit the help center for guidelines and instructions. May the Lord bless you abundantly.`,
   }
 
-  return invokeNotificationLambda('/send-email', payload)
+  return sendEmailBestEffort(payload)
 }
 
 /**
@@ -379,7 +405,7 @@ export const sendServantRemovalEmail = async (
     text: `Hi ${firstName} ${lastName}, We regret to inform you that you have been removed as the ${servantType} for ${churchName}. We encourage you to continue serving the Lord faithfully. May God's peace and guidance accompany you always.`,
   }
 
-  return invokeNotificationLambda('/send-email', payload)
+  return sendEmailBestEffort(payload)
 }
 
 /**
@@ -387,7 +413,7 @@ export const sendServantRemovalEmail = async (
  * @breaking New interface - use specific functions like sendServantPromotionEmail
  */
 export const sendEmail = async (payload: EmailPayload): Promise<boolean> => {
-  return invokeNotificationLambda('/send-email', payload)
+  return sendEmailBestEffort(payload)
 }
 
 /**

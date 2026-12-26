@@ -35,6 +35,9 @@ jobs:
               - 'api/**'
               - 'lib/**'
               - 'kb/**'
+              # frontend-operations.test.ts validates every web gql operation
+              # against the served schema (SYN-281/282/284).
+              - 'web-react-ts/src/**'
               - 'scripts/check-cypher-lint.js'
               - 'package.json'
               - 'package-lock.json'
@@ -42,7 +45,7 @@ jobs:
 
       - name: Skip — no backend-relevant changes
         if: github.event_name == 'pull_request' && steps.changes.outputs.relevant != 'true'
-        run: echo "No api/, lib/, kb/, or root manifest changes — backend tests skipped."
+        run: echo "No api/, lib/, kb/, web-react-ts/src/, or root manifest changes — backend tests skipped."
 
       - name: Setup Node.js
         if: github.event_name != 'pull_request' || steps.changes.outputs.relevant == 'true'
