@@ -818,8 +818,11 @@ export const arrivalsMutation = {
         )
       )
 
+      // SYN-285: paying for another day's bussing is refused on purpose, the
+      // same as counting it (SYN-277), so BAD_USER_INPUT (WARN, SYN-253)
+      // rather than a plain Error that Apollo logs as INTERNAL_SERVER_ERROR.
       if (!recordResponse?.isToday) {
-        throw new Error(
+        throw badRequest(
           'This bussing record is not for today. You can only pay for vehicles bussed today.'
         )
       }
