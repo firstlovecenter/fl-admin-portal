@@ -294,19 +294,135 @@ describe('SYN-300: email quota exhaustion', () => {
     )
   })
 
-  it('SYN-300: any other email failure still throws', async () => {
-    mockSend.mockResolvedValue(lambdaResponse(502))
-
-    await expect(sendPromotion()).rejects.toThrow(
-      'Error sending notification via Lambda: Notification sending failed: status 502'
-    )
-  })
-
   it('SYN-300: a 429 on an SMS still throws — callers rely on it', async () => {
     mockSend.mockResolvedValue(lambdaResponse(429))
 
     await expect(sendBulkSMS(['0241234567'], 'hi')).rejects.toThrow(
       'Notification sending failed: status 429'
+    )
+  })
+})
+
+/**
+ * SYN-301 / SYN-302 — CreateGovernorship and CloseDownGovernorship (and
+ * CloseDownBacenta) 500'd with "Notification sending failed: status 502"
+ * after their write had landed: the notify service answered 502 when the
+ * email provider's daily quota ran out. SYN-300 only skipped the 429 case;
+ * any email failure is now logged once and skipped, so the mutation carries
+ * on. CloseDownGovernorship removes the leader before it closes the church,
+ * so a throw there left it half done. SMS still throws. Addresses synthetic.
+ */
+describe('SYN-301/302: a failed email never fails the mutation', () => {
+  let errorSpy: jest.SpyInstance
+
+  const sendPromotion = () =>
+    sendServantPromotionEmail(
+      'leader@example.test',
+      'Test',
+      'Leader',
+      'Governorship',
+      'Leader',
+      'Test Governorship',
+      'https://help.example.test'
+    )
+
+  const sendRemoval = () =>
+    sendServantRemovalEmail(
+      'leader@example.test',
+      'Test',
+      'Leader',
+      'Governorship',
+      'Leader',
+      'Test Governorship'
+    )
+
+  beforeEach(() => {
+    mockSend.mockReset()
+    jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it.each([500, 502, 503])(
+    'a %i on a promotion email resolves false and logs one ERROR line',
+    async (status) => {
+      mockSend.mockResolvedValue(lambdaResponse(status))
+
+      await expect(sendPromotion()).resolves.toBe(false)
+      expect(errorSpy).toHaveBeenCalledTimes(1)
+      expect(errorSpy).toHaveBeenCalledWith(
+        '[Notification] Email not sent:',
+        `Error sending notification via Lambda: Notification sending failed: status ${status}`
+      )
+    }
+  )
+
+  it('a 502 on a removal email resolves false', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(502))
+
+    await expect(sendRemoval()).resolves.toBe(false)
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('a non-JSON payload resolves false without logging its contents', async () => {
+    mockSend.mockResolvedValue({
+      StatusCode: 200,
+      Payload: new TextEncoder().encode('leader@example.test is not json'),
+    })
+
+    await expect(sendRemoval()).resolves.toBe(false)
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('leader@example')
+  })
+
+  it('a Lambda function error (no service status) resolves false', async () => {
+    mockSend.mockResolvedValue({
+      StatusCode: 200,
+      FunctionError: 'Unhandled',
+      Payload: new TextEncoder().encode(
+        JSON.stringify({ errorType: 'Error', errorMessage: 'boom' })
+      ),
+    })
+
+    await expect(sendRemoval()).resolves.toBe(false)
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('an invoke error resolves false', async () => {
+    mockSend.mockRejectedValue(new Error('Rate exceeded'))
+
+    await expect(sendPromotion()).resolves.toBe(false)
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[Notification] Email not sent:',
+      'Error sending notification via Lambda: Rate exceeded'
+    )
+  })
+
+  it('the failure log never contains the recipient or the secret key', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(502, 'leader@example.test'))
+
+    await sendPromotion()
+
+    const logged = JSON.stringify(errorSpy.mock.calls)
+    expect(logged).not.toContain('leader@example.test')
+    expect(logged).not.toContain('notify-secret-key-value')
+  })
+
+  it('a successful email still resolves true without logging an error', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(200))
+
+    await expect(sendPromotion()).resolves.toBe(true)
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('a 502 on an SMS still throws — OTP and payment callers rely on it', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(502))
+
+    await expect(sendBulkSMS(['0241234567'], 'hi')).rejects.toThrow(
+      'Notification sending failed: status 502'
     )
   })
 })
