@@ -1198,6 +1198,35 @@ describe('SM5 — approved → paid: SendVehicleSupport (Paystack)', () => {
         arrivalsMutation.SendVehicleSupport(null as never, sendArgs, context)
       ).rejects.toThrow('Money has already been sent to this bacenta')
     })
+
+    it('SM5: SYN-285 paying for a bussing record from another day is refused as BAD_USER_INPUT — Paystack and executeWrite never fire', async () => {
+      mockSession.executeRead.mockResolvedValueOnce(
+        makeMockQueryResult({
+          record: {
+            properties: {
+              id: 'vr_past',
+              transactionStatus: null,
+              arrivalTime: '2024-01-07T08:00:00Z',
+              attendance: 50,
+              vehicleTopUp: 30,
+            },
+          },
+          stream: { properties: { bankAccount: 'fle_account' } },
+          bacenta: { properties: { id: 'b_1', name: 'Bacenta 1' } },
+          isToday: false,
+        })
+      )
+
+      await expect(
+        arrivalsMutation.SendVehicleSupport(null as never, sendArgs, context)
+      ).rejects.toMatchObject({
+        message:
+          'This bussing record is not for today. You can only pay for vehicles bussed today.',
+        extensions: { code: 'BAD_USER_INPUT' },
+      })
+      expect(axios as unknown as jest.Mock).not.toHaveBeenCalled()
+      expect(mockSession.executeWrite).not.toHaveBeenCalled()
+    })
   })
 
   it('SM5: setVehicleRecordTransactionSuccessful Cypher writes transactionStatus + transactionReference + paystackTransferCode in one SET', () => {
