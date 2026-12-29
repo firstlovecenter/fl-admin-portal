@@ -23,6 +23,16 @@ const {
   isDownloadEvent,
   handleDownloadLambdaEvent,
 } = require('./resolvers/downloads/downloads-lambda')
+const { connectWithRetry } = require('./connect-with-retry')
+
+// SYN-307 — how long a cold start may wait out a Neo4j restart before failing
+// the request. API Gateway cuts a request off at ~29s, so stay well inside it.
+const CONNECT_RETRY_BUDGET_MS = 20000
+// After a failed init, later requests on this instance try once and fail fast
+// for this long instead of each spending the full budget: during a minutes-long
+// outage the web client's RetryLink would otherwise multiply the full retry
+// budget (1+2+4+8s of backoff) on every request.
+const INIT_FAILURE_COOLDOWN_MS = 30000
 
 // Server state
 let isInitialized = false
@@ -30,11 +40,25 @@ let driver
 let server
 let schema
 let SECRETS
+let lastInitFailureAt = -Infinity
 
-const initializeServer = async () => {
+// The Neo4j connect retry must finish before both the API Gateway cut-off and
+// the Lambda's own timeout (5s margin for the rest of the request).
+const connectDeadline = (context) => {
+  const start = Date.now()
+  if (start - lastInitFailureAt < INIT_FAILURE_COOLDOWN_MS) return start
+  const remainingMs =
+    typeof context?.getRemainingTimeInMillis === 'function'
+      ? context.getRemainingTimeInMillis() - 5000
+      : CONNECT_RETRY_BUDGET_MS
+  return start + Math.min(CONNECT_RETRY_BUDGET_MS, remainingMs)
+}
+
+const initializeServer = async (context) => {
   if (isInitialized) return
 
   console.log('[Initialization] Starting server initialization')
+  const deadline = connectDeadline(context)
 
   try {
     // Load secrets
@@ -68,8 +92,9 @@ const initializeServer = async () => {
       driverConfig
     )
 
-    // Verify connection
-    await driver.verifyConnectivity()
+    // Verify connection. SYN-307 — retried: a single attempt turned every
+    // Neo4j restart into a failed cold start ("No routing servers available").
+    await connectWithRetry(driver, { deadline })
     console.log('[Neo4j] Connection established successfully!')
 
     const neoSchema = new Neo4jGraphQL({
@@ -156,6 +181,13 @@ const initializeServer = async () => {
     console.log('[Apollo] ✅ Server initialized successfully')
   } catch (error) {
     console.error('[Initialization] Server initialization failed:', error)
+    lastInitFailureAt = Date.now()
+    // SYN-307 — the next invocation builds a fresh driver; close this one so a
+    // failed cold start does not leak its connection pool.
+    if (driver) {
+      await driver.close().catch(() => {})
+      driver = undefined
+    }
     throw error
   }
 }
@@ -223,7 +255,7 @@ exports.handler = async (event, context) => {
   }
 
   // Initialize on cold start to ensure SECRETS are loaded
-  await initializeServer()
+  await initializeServer(context)
 
   // Membership CSV downloads share this Lambda but do not go through Apollo
   // — they stream Cypher rows into a base64-encoded CSV body. Dispatched
