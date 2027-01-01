@@ -23,7 +23,10 @@ const {
   isDownloadEvent,
   handleDownloadLambdaEvent,
 } = require('./resolvers/downloads/downloads-lambda')
-const { connectWithRetry } = require('./connect-with-retry')
+const {
+  connectWithRetry,
+  isTransientNeo4jError,
+} = require('./connect-with-retry')
 
 // SYN-307 — how long a cold start may wait out a Neo4j restart before failing
 // the request. API Gateway cuts a request off at ~29s, so stay well inside it.
@@ -33,6 +36,10 @@ const CONNECT_RETRY_BUDGET_MS = 20000
 // outage the web client's RetryLink would otherwise multiply the full retry
 // budget (1+2+4+8s of backoff) on every request.
 const INIT_FAILURE_COOLDOWN_MS = 30000
+// SYN-308 — cap on opening the TCP connection (driver default 30s). A host that
+// drops packets instead of refusing them hangs each attempt this long, so one
+// started inside the retry budget ends at most 5s past it (~25s), not 30s past.
+const CONNECTION_TIMEOUT_MS = 5000
 
 // Server state
 let isInitialized = false
@@ -68,7 +75,7 @@ const initializeServer = async (context) => {
     const hasEncryptionInUri =
       uri.includes('neo4j+s://') || uri.includes('neo4j+ssc://')
     const driverConfig = {
-      connectionTimeout: 30000,
+      connectionTimeout: CONNECTION_TIMEOUT_MS,
     }
 
     // Only add encryption config if not using secure URI scheme.
@@ -180,7 +187,11 @@ const initializeServer = async (context) => {
     isInitialized = true
     console.log('[Apollo] ✅ Server initialized successfully')
   } catch (error) {
-    console.error('[Initialization] Server initialization failed:', error)
+    // SYN-308 — a transient Neo4j outage is answered with a 503 by the handler
+    // and logged there at WARN; anything else is a real initialization failure.
+    if (!isTransientNeo4jError(error)) {
+      console.error('[Initialization] Server initialization failed:', error)
+    }
     lastInitFailureAt = Date.now()
     // SYN-307 — the next invocation builds a fresh driver; close this one so a
     // failed cold start does not leak its connection pool.
@@ -254,8 +265,37 @@ exports.handler = async (event, context) => {
     }
   }
 
-  // Initialize on cold start to ensure SECRETS are loaded
-  await initializeServer(context)
+  // Initialize on cold start to ensure SECRETS are loaded.
+  // SYN-308 — Neo4j still unreachable after the retries (e.g. a restart that
+  // outlasts the connect budget) is a temporary outage, not a code fault:
+  // answer 503 with CORS so the app can show its error and retry, instead of
+  // throwing an unhandled Invoke Error (which API Gateway turns into a bare
+  // 502 the browser reports as a CORS failure). Other init errors still throw.
+  try {
+    await initializeServer(context)
+  } catch (error) {
+    if (!isTransientNeo4jError(error)) throw error
+    console.warn(
+      `[Neo4j] Database unavailable on cold start (${error.code}); answering 503`
+    )
+    return {
+      statusCode: 503,
+      headers: {
+        'Content-Type': 'application/json',
+        'Retry-After': '30',
+        ...corsHeaders,
+      },
+      body: JSON.stringify({
+        errors: [
+          {
+            message:
+              'The database is temporarily unavailable. Please try again shortly.',
+            extensions: { code: 'SERVICE_UNAVAILABLE' },
+          },
+        ],
+      }),
+    }
+  }
 
   // Membership CSV downloads share this Lambda but do not go through Apollo
   // — they stream Cypher rows into a base64-encoded CSV body. Dispatched

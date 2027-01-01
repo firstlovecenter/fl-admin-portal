@@ -507,6 +507,7 @@ describe('graphql handler — malformed request body (SYN-254)', () => {
 describe('graphql handler — Neo4j unavailable on cold start (SYN-307)', () => {
   // A Neo4j restart refuses bolt for a few seconds. One verifyConnectivity()
   // used to fail initialisation outright ("No routing servers available").
+  // SYN-308 — an outage that outlasts the retries is answered with a 503.
   const serviceUnavailable = () =>
     Object.assign(
       new Error('Could not perform discovery. No routing servers available.'),
@@ -575,9 +576,11 @@ describe('graphql handler — Neo4j unavailable on cold start (SYN-307)', () => 
     neo4jDriver.driver.mockReturnValueOnce(failed)
 
     // 5.5s left − 5s margin = 0.5s: no room for the first 1s backoff.
-    await expect(
-      invoke({ ...makeContext(), getRemainingTimeInMillis: () => 5500 })
-    ).rejects.toThrow('No routing servers available')
+    const unavailable = await invoke({
+      ...makeContext(),
+      getRemainingTimeInMillis: () => 5500,
+    })
+    expect(unavailable.statusCode).toBe(503)
     expect(failed.verifyConnectivity).toHaveBeenCalledTimes(1)
     expect(failed.close).toHaveBeenCalledTimes(1)
 
@@ -593,10 +596,12 @@ describe('graphql handler — Neo4j unavailable on cold start (SYN-307)', () => 
     neo4jDriver.driver.mockReturnValueOnce(failed)
     const start = jest.now()
 
-    await expect(
-      invoke({ ...makeContext(), getRemainingTimeInMillis: () => 900000 })
-    ).rejects.toThrow('No routing servers available')
+    const res = await invoke({
+      ...makeContext(),
+      getRemainingTimeInMillis: () => 900000,
+    })
 
+    expect(res.statusCode).toBe(503)
     // Waits of 1+2+4+8s fit in 20s; the next 8s wait would end at 23s.
     expect(failed.verifyConnectivity).toHaveBeenCalledTimes(5)
     expect(jest.now() - start).toBe(15000)
@@ -604,12 +609,12 @@ describe('graphql handler — Neo4j unavailable on cold start (SYN-307)', () => 
 
   it('fails fast without retrying for 30s after a failed init, then retries again', async () => {
     neo4jDriver.driver.mockReturnValueOnce(failingDriver())
-    await expect(invoke()).rejects.toThrow('No routing servers available')
+    expect((await invoke()).statusCode).toBe(503)
 
     // Within the cooldown: one attempt only, no backoff.
     const cooling = failingDriver()
     neo4jDriver.driver.mockReturnValueOnce(cooling)
-    await expect(invoke()).rejects.toThrow('No routing servers available')
+    expect((await invoke()).statusCode).toBe(503)
     expect(cooling.verifyConnectivity).toHaveBeenCalledTimes(1)
 
     // After the cooldown the full retry budget is back.
@@ -626,5 +631,210 @@ describe('graphql handler — Neo4j unavailable on cold start (SYN-307)', () => 
 
     expect(res.statusCode).toBe(400)
     expect(recovering.verifyConnectivity).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('graphql handler — Neo4j unreachable on cold start (SYN-308)', () => {
+  // A cold start that overlapped a Neo4j restart threw verifyConnectivity()'s
+  // "No routing servers available" out of the handler as a Lambda Invoke Error.
+  let handler
+  let neo4j
+  let drivers
+
+  const routingError = () =>
+    Object.assign(
+      new Error('Could not perform discovery. No routing servers available.'),
+      { name: 'Neo4jError', code: 'ServiceUnavailable', retriable: true }
+    )
+
+  const useDrivers = (...verifyImpls) => {
+    drivers = []
+    let n = 0
+    neo4j.driver.mockImplementation(() => {
+      const impl = verifyImpls[Math.min(n, verifyImpls.length - 1)]
+      n += 1
+      const d = {
+        verifyConnectivity: jest.fn(impl),
+        session: jest.fn(),
+        close: jest.fn().mockResolvedValue(undefined),
+      }
+      drivers.push(d)
+      return d
+    })
+  }
+
+  const postEvent = {
+    httpMethod: 'POST',
+    headers: { origin: 'https://synago.firstlovecenter.com' },
+    body: JSON.stringify({ query: '{ ok }' }),
+  }
+
+  // No Lambda time left → the retry deadline is already passed, so the first
+  // transient failure is final and the test never sleeps.
+  const noTimeLeft = () => ({
+    callbackWaitsForEmptyEventLoop: true,
+    getRemainingTimeInMillis: () => 0,
+  })
+
+  beforeEach(() => {
+    jest.resetModules()
+    neo4j = require('neo4j-driver')
+    handler = require('./graphql').handler
+  })
+
+  afterEach(() => {
+    // Two tests below swap in a spy; never let it leak into the next test.
+    jest.dontMock('./connect-with-retry')
+  })
+
+  it('answers 503 with CORS instead of throwing, and logs no ERROR', async () => {
+    useDrivers(async () => {
+      throw routingError()
+    })
+
+    const res = await handler(postEvent, noTimeLeft())
+
+    expect(res.statusCode).toBe(503)
+    expect(res.headers['Access-Control-Allow-Origin']).toBe(
+      'https://synago.firstlovecenter.com'
+    )
+    expect(res.headers['Retry-After']).toBe('30')
+    expect(JSON.parse(res.body).errors[0].extensions.code).toBe(
+      'SERVICE_UNAVAILABLE'
+    )
+    expect(console.error).not.toHaveBeenCalled()
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Database unavailable on cold start')
+    )
+  })
+
+  it('closes the failed driver and rebuilds a fresh one on the next request', async () => {
+    useDrivers(
+      async () => {
+        throw routingError()
+      },
+      async () => undefined
+    )
+    const { ApolloServer } = require('@apollo/server')
+    ApolloServer.mockImplementation(() => ({
+      start: jest.fn().mockResolvedValue(undefined),
+      executeOperation: jest.fn().mockResolvedValue({
+        body: { singleResult: { data: { ok: true }, errors: undefined } },
+      }),
+    }))
+
+    const first = await handler(postEvent, noTimeLeft())
+    expect(first.statusCode).toBe(503)
+    expect(drivers[0].close).toHaveBeenCalledTimes(1)
+
+    const second = await handler(postEvent, noTimeLeft())
+    expect(second.statusCode).toBe(200)
+    expect(drivers).toHaveLength(2)
+    expect(drivers[1].close).not.toHaveBeenCalled()
+  })
+
+  it('retries within the budget and serves the request once Neo4j is back', async () => {
+    // Real 1s + 2s backoff: the babel corejs3 runtime binds setTimeout when
+    // the module loads, and this block loads it without fake timers.
+    let calls = 0
+    useDrivers(async () => {
+      calls += 1
+      if (calls <= 2) throw routingError()
+    })
+    const { ApolloServer } = require('@apollo/server')
+    ApolloServer.mockImplementation(() => ({
+      start: jest.fn().mockResolvedValue(undefined),
+      executeOperation: jest.fn().mockResolvedValue({
+        body: { singleResult: { data: { ok: true }, errors: undefined } },
+      }),
+    }))
+
+    const pending = handler(postEvent, {
+      callbackWaitsForEmptyEventLoop: true,
+      getRemainingTimeInMillis: () => 60000,
+    })
+    const res = await pending
+
+    expect(res.statusCode).toBe(200)
+    expect(drivers).toHaveLength(1)
+    expect(drivers[0].verifyConnectivity).toHaveBeenCalledTimes(3)
+    expect(console.error).not.toHaveBeenCalled()
+  }, 10000)
+
+  it('caps each connect attempt and bounds the retries to the API Gateway window', async () => {
+    // A host that drops packets makes every attempt run to the connect
+    // timeout, so both the per-attempt cap and the deadline must be wired in.
+    // (Asserted on the arguments: this block loads the handler without fake
+    // timers, so it cannot drive the real waits.)
+    jest.resetModules()
+    const connectWithRetry = jest.fn(async () => {
+      throw routingError()
+    })
+    jest.doMock('./connect-with-retry', () => ({
+      ...jest.requireActual('./connect-with-retry'),
+      connectWithRetry,
+    }))
+    neo4j = require('neo4j-driver')
+    handler = require('./graphql').handler
+    useDrivers(async () => undefined)
+
+    const before = Date.now()
+    const res = await handler(postEvent, {
+      callbackWaitsForEmptyEventLoop: true,
+      getRemainingTimeInMillis: () => 60000,
+    })
+
+    expect(res.statusCode).toBe(503)
+    expect(neo4j.driver.mock.calls[0][2]).toMatchObject({
+      connectionTimeout: 5000,
+    })
+    const [, { deadline }] = connectWithRetry.mock.calls[0]
+    // 20s budget (SYN-307) from the start of the invocation: with each attempt
+    // capped at 5s, the last one ends by ~25s into it.
+    expect(deadline).toBeGreaterThanOrEqual(before + 20000)
+    expect(deadline).toBeLessThanOrEqual(Date.now() + 20000)
+  })
+
+  it('never lets the connect budget outrun a short Lambda timeout', async () => {
+    jest.resetModules()
+    const connectWithRetry = jest.fn(async () => {
+      throw routingError()
+    })
+    jest.doMock('./connect-with-retry', () => ({
+      ...jest.requireActual('./connect-with-retry'),
+      connectWithRetry,
+    }))
+    neo4j = require('neo4j-driver')
+    handler = require('./graphql').handler
+    useDrivers(async () => undefined)
+
+    const before = Date.now()
+    await handler(postEvent, {
+      callbackWaitsForEmptyEventLoop: true,
+      getRemainingTimeInMillis: () => 9000,
+    })
+
+    // 9s left minus the 5s reserve → 4s, below the 20s budget.
+    const [, { deadline }] = connectWithRetry.mock.calls[0]
+    expect(deadline).toBeGreaterThanOrEqual(before + 4000)
+    expect(deadline).toBeLessThanOrEqual(Date.now() + 4000)
+  })
+
+  it('still throws (and logs ERROR) for a non-transient init failure', async () => {
+    const authError = Object.assign(new Error('unauthorized'), {
+      code: 'Neo.ClientError.Security.Unauthorized',
+      retriable: false,
+    })
+    useDrivers(async () => {
+      throw authError
+    })
+
+    await expect(handler(postEvent, noTimeLeft())).rejects.toBe(authError)
+    expect(drivers[0].verifyConnectivity).toHaveBeenCalledTimes(1)
+    expect(drivers[0].close).toHaveBeenCalledTimes(1)
+    expect(console.error).toHaveBeenCalledWith(
+      '[Initialization] Server initialization failed:',
+      authError
+    )
   })
 })

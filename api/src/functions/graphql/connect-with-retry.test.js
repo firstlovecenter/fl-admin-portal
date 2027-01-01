@@ -134,6 +134,49 @@ describe('connectWithRetry (SYN-307)', () => {
   })
 })
 
+describe('connectWithRetry (SYN-308)', () => {
+  const wait = jest.fn().mockResolvedValue(undefined)
+
+  it('caps each wait at a caller-supplied maxDelayMs', async () => {
+    const driver = {
+      verifyConnectivity: jest
+        .fn()
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockResolvedValue({}),
+    }
+
+    await connectWithRetry(driver, { wait, maxDelayMs: 3000 })
+
+    expect(wait.mock.calls.map(([ms]) => ms)).toEqual([1000, 2000, 3000, 3000])
+  })
+
+  it('never logs the routing-table message body', async () => {
+    // The ticket's error text carries the driver's routing-table dump; the
+    // retry WARN names only the error code.
+    const routingError = Object.assign(
+      new Error(
+        'Could not perform discovery. No routing servers available. Known routing table: RoutingTable[...]'
+      ),
+      { code: 'ServiceUnavailable', retriable: true }
+    )
+    const driver = {
+      verifyConnectivity: jest
+        .fn()
+        .mockRejectedValueOnce(routingError)
+        .mockResolvedValue({}),
+    }
+
+    await connectWithRetry(driver, { wait })
+
+    const logged = console.warn.mock.calls.flat().join(' ')
+    expect(logged).toContain('ServiceUnavailable')
+    expect(logged).not.toContain('RoutingTable')
+  })
+})
+
 // The real driver against a socket that drops every bolt connection — what
 // the Lambda saw while Neo4j restarted. No database needed.
 describe('connectWithRetry with the real neo4j driver (SYN-307)', () => {
