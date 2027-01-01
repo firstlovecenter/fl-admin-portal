@@ -503,3 +503,128 @@ describe('graphql handler — malformed request body (SYN-254)', () => {
     )
   })
 })
+
+describe('graphql handler — Neo4j unavailable on cold start (SYN-307)', () => {
+  // A Neo4j restart refuses bolt for a few seconds. One verifyConnectivity()
+  // used to fail initialisation outright ("No routing servers available").
+  const serviceUnavailable = () =>
+    Object.assign(
+      new Error('Could not perform discovery. No routing servers available.'),
+      { code: 'ServiceUnavailable', retriable: true }
+    )
+
+  const getEvent = { httpMethod: 'GET', headers: {} }
+
+  const failingDriver = () => ({
+    verifyConnectivity: jest.fn().mockRejectedValue(serviceUnavailable()),
+    session: jest.fn(),
+    close: jest.fn().mockResolvedValue(undefined),
+  })
+
+  let handler
+  let neo4jDriver
+
+  // Fake timers fake the module's Date.now too, so backoff waits and the
+  // deadline arithmetic run on simulated time (read it here via jest.now()).
+  const invoke = async (context = makeContext()) => {
+    const settled = handler(getEvent, context).then(
+      (value) => ({ value }),
+      (error) => ({ error })
+    )
+    await jest.runAllTimersAsync()
+    const { value, error } = await settled
+    if (error) throw error
+    return value
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    jest.resetModules()
+    neo4jDriver = require('neo4j-driver')
+    handler = require('./graphql').handler
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('retries the connection and serves the request once Neo4j answers', async () => {
+    const verifyConnectivity = jest
+      .fn()
+      .mockRejectedValueOnce(serviceUnavailable())
+      .mockResolvedValue(undefined)
+    neo4jDriver.driver.mockReturnValueOnce({
+      verifyConnectivity,
+      session: jest.fn(),
+      close: jest.fn().mockResolvedValue(undefined),
+    })
+
+    // Reaches the SYN-254 400 only if initialisation succeeded.
+    const res = await invoke()
+
+    expect(res.statusCode).toBe(400)
+    expect(verifyConnectivity).toHaveBeenCalledTimes(2)
+    expect(console.error).not.toHaveBeenCalled()
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('[Neo4j] Connection attempt 1/6 failed')
+    )
+  })
+
+  it('gives up within the Lambda time left, closes the driver, and retries fresh next time', async () => {
+    const failed = failingDriver()
+    neo4jDriver.driver.mockReturnValueOnce(failed)
+
+    // 5.5s left − 5s margin = 0.5s: no room for the first 1s backoff.
+    await expect(
+      invoke({ ...makeContext(), getRemainingTimeInMillis: () => 5500 })
+    ).rejects.toThrow('No routing servers available')
+    expect(failed.verifyConnectivity).toHaveBeenCalledTimes(1)
+    expect(failed.close).toHaveBeenCalledTimes(1)
+
+    // The next invocation builds a new driver and succeeds.
+    const res = await invoke()
+
+    expect(res.statusCode).toBe(400)
+    expect(neo4jDriver.driver).toHaveBeenCalledTimes(2)
+  })
+
+  it('caps the retry budget at 20s even when the Lambda has minutes left', async () => {
+    const failed = failingDriver()
+    neo4jDriver.driver.mockReturnValueOnce(failed)
+    const start = jest.now()
+
+    await expect(
+      invoke({ ...makeContext(), getRemainingTimeInMillis: () => 900000 })
+    ).rejects.toThrow('No routing servers available')
+
+    // Waits of 1+2+4+8s fit in 20s; the next 8s wait would end at 23s.
+    expect(failed.verifyConnectivity).toHaveBeenCalledTimes(5)
+    expect(jest.now() - start).toBe(15000)
+  })
+
+  it('fails fast without retrying for 30s after a failed init, then retries again', async () => {
+    neo4jDriver.driver.mockReturnValueOnce(failingDriver())
+    await expect(invoke()).rejects.toThrow('No routing servers available')
+
+    // Within the cooldown: one attempt only, no backoff.
+    const cooling = failingDriver()
+    neo4jDriver.driver.mockReturnValueOnce(cooling)
+    await expect(invoke()).rejects.toThrow('No routing servers available')
+    expect(cooling.verifyConnectivity).toHaveBeenCalledTimes(1)
+
+    // After the cooldown the full retry budget is back.
+    jest.setSystemTime(jest.now() + 30000)
+    const recovering = {
+      ...failingDriver(),
+      verifyConnectivity: jest
+        .fn()
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockResolvedValue(undefined),
+    }
+    neo4jDriver.driver.mockReturnValueOnce(recovering)
+    const res = await invoke()
+
+    expect(res.statusCode).toBe(400)
+    expect(recovering.verifyConnectivity).toHaveBeenCalledTimes(2)
+  })
+})
