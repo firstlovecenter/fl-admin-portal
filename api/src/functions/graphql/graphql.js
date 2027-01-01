@@ -28,13 +28,17 @@ const {
   isTransientNeo4jError,
 } = require('./connect-with-retry')
 
-// SYN-308 — how long a cold start may spend (from the moment the request
-// arrives) connecting to an unreachable Neo4j. API Gateway abandons the request
-// at 29s, so leave room for schema generation, Apollo start-up and the query.
-const CONNECT_BUDGET_MS = 12000
-const LAMBDA_TIME_RESERVE_MS = 5000
-// Cap on one connect attempt (driver default 30s): a host that drops packets
-// instead of refusing them must not run a single attempt past the budget.
+// SYN-307 — how long a cold start may wait out a Neo4j restart before failing
+// the request. API Gateway cuts a request off at ~29s, so stay well inside it.
+const CONNECT_RETRY_BUDGET_MS = 20000
+// After a failed init, later requests on this instance try once and fail fast
+// for this long instead of each spending the full budget: during a minutes-long
+// outage the web client's RetryLink would otherwise multiply the full retry
+// budget (1+2+4+8s of backoff) on every request.
+const INIT_FAILURE_COOLDOWN_MS = 30000
+// SYN-308 — cap on opening the TCP connection (driver default 30s). A host that
+// drops packets instead of refusing them hangs each attempt this long, so one
+// started inside the retry budget ends at most 5s past it (~25s), not 30s past.
 const CONNECTION_TIMEOUT_MS = 5000
 
 // Server state
@@ -43,11 +47,25 @@ let driver
 let server
 let schema
 let SECRETS
+let lastInitFailureAt = -Infinity
 
-const initializeServer = async (connectDeadline) => {
+// The Neo4j connect retry must finish before both the API Gateway cut-off and
+// the Lambda's own timeout (5s margin for the rest of the request).
+const connectDeadline = (context) => {
+  const start = Date.now()
+  if (start - lastInitFailureAt < INIT_FAILURE_COOLDOWN_MS) return start
+  const remainingMs =
+    typeof context?.getRemainingTimeInMillis === 'function'
+      ? context.getRemainingTimeInMillis() - 5000
+      : CONNECT_RETRY_BUDGET_MS
+  return start + Math.min(CONNECT_RETRY_BUDGET_MS, remainingMs)
+}
+
+const initializeServer = async (context) => {
   if (isInitialized) return
 
   console.log('[Initialization] Starting server initialization')
+  const deadline = connectDeadline(context)
 
   try {
     // Load secrets
@@ -81,13 +99,9 @@ const initializeServer = async (connectDeadline) => {
       driverConfig
     )
 
-    // SYN-308 — verify with retries. A single verifyConnectivity() threw
-    // "No routing servers available" straight out of the handler whenever a
-    // cold start overlapped a Neo4j restart (an unhandled Lambda Invoke Error).
-    await connectWithRetry(driver, {
-      deadline: connectDeadline,
-      attemptTimeoutMs: CONNECTION_TIMEOUT_MS,
-    })
+    // Verify connection. SYN-307 — retried: a single attempt turned every
+    // Neo4j restart into a failed cold start ("No routing servers available").
+    await connectWithRetry(driver, { deadline })
     console.log('[Neo4j] Connection established successfully!')
 
     const neoSchema = new Neo4jGraphQL({
@@ -173,19 +187,17 @@ const initializeServer = async (connectDeadline) => {
     isInitialized = true
     console.log('[Apollo] ✅ Server initialized successfully')
   } catch (error) {
-    // SYN-308 — drop the half-built driver so the next invocation starts from
-    // a fresh one (and a fresh routing table) instead of leaking this one.
-    if (driver) {
-      const failedDriver = driver
-      driver = undefined
-      await failedDriver.close().catch((closeError) => {
-        console.warn('[Neo4j] Failed to close driver:', closeError.message)
-      })
-    }
-    // A transient Neo4j outage is answered with a 503 by the handler and
-    // logged there at WARN; anything else is a real initialization failure.
+    // SYN-308 — a transient Neo4j outage is answered with a 503 by the handler
+    // and logged there at WARN; anything else is a real initialization failure.
     if (!isTransientNeo4jError(error)) {
       console.error('[Initialization] Server initialization failed:', error)
+    }
+    lastInitFailureAt = Date.now()
+    // SYN-307 — the next invocation builds a fresh driver; close this one so a
+    // failed cold start does not leak its connection pool.
+    if (driver) {
+      await driver.close().catch(() => {})
+      driver = undefined
     }
     throw error
   }
@@ -194,13 +206,6 @@ const initializeServer = async (connectDeadline) => {
 // Lambda handler function
 exports.handler = async (event, context) => {
   context.callbackWaitsForEmptyEventLoop = false
-  // SYN-308 — the connect budget runs from request arrival, not from after
-  // the secrets load, since API Gateway's 29s clock is already running.
-  const remainingMs =
-    typeof context?.getRemainingTimeInMillis === 'function'
-      ? context.getRemainingTimeInMillis() - LAMBDA_TIME_RESERVE_MS
-      : CONNECT_BUDGET_MS
-  const connectDeadline = Date.now() + Math.min(CONNECT_BUDGET_MS, remainingMs)
 
   // Compute CORS + handle OPTIONS preflight BEFORE initializeServer().
   // Cold-start cost (secrets load, Neo4j verifyConnectivity, schema
@@ -267,7 +272,7 @@ exports.handler = async (event, context) => {
   // throwing an unhandled Invoke Error (which API Gateway turns into a bare
   // 502 the browser reports as a CORS failure). Other init errors still throw.
   try {
-    await initializeServer(connectDeadline)
+    await initializeServer(context)
   } catch (error) {
     if (!isTransientNeo4jError(error)) throw error
     console.warn(

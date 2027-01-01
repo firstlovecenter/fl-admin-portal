@@ -66,6 +66,8 @@ jest.mock('../utils/financial-utils', () => ({
 }))
 
 jest.mock('../utils/notify', () => ({
+  InvalidSmsRecipientError:
+    jest.requireActual('../utils/notify').InvalidSmsRecipientError,
   sendBulkSMS: jest.fn().mockResolvedValue({ ok: true }),
   joinMessageStrings: (parts: string[]) => parts.join(''),
 }))
@@ -92,7 +94,7 @@ import {
 } from './arrivals-cypher'
 import type { Context } from '../utils/neo4j-types'
 import { isAuth, throwToSentry } from '../utils/utils'
-import { sendBulkSMS } from '../utils/notify'
+import { InvalidSmsRecipientError, sendBulkSMS } from '../utils/notify'
 import {
   permitArrivalsCounter,
   permitArrivalsHelpers,
@@ -304,6 +306,41 @@ describe('SM5 — submitted → counted: ConfirmVehicleByAdmin (arrivalsCounter)
       'There was an error sending the bussing payment SMS: Error sending notification via Lambda: status 402'
     )
     errorSpy.mockRestore()
+  })
+
+  it('SYN-309: a leader with no valid phone number is warned about, not logged as an error, and does not fail the confirm', async () => {
+    mockSession.run
+      .mockResolvedValueOnce(checkResult())
+      .mockResolvedValueOnce(confirmCypherResult())
+      .mockResolvedValueOnce(supportData())
+      .mockResolvedValueOnce(recordResult())
+      .mockResolvedValueOnce(aggregateResult())
+    ;(sendBulkSMS as jest.Mock).mockRejectedValueOnce(
+      new InvalidSmsRecipientError(
+        'Notification service rejected the SMS recipient: status 400'
+      )
+    )
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+
+    await expect(
+      arrivalsMutation.ConfirmVehicleByAdmin(
+        null as never,
+        confirmArgs,
+        counterContext()
+      )
+    ).resolves.toMatchObject({ id: 'vr_1' })
+    await new Promise((resolve) => setImmediate(resolve))
+
+    expect(sendBulkSMS).toHaveBeenCalled()
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Bussing payment SMS not sent: the bacenta leader has no valid phone number',
+      { vehicleRecordId: confirmArgs.vehicleRecordId }
+    )
+    errorSpy.mockRestore()
+    warnSpy.mockRestore()
   })
 
   it('SM5: re-confirming an already-counted vehicle heals the top-up instead of throwing (SYN-165)', async () => {

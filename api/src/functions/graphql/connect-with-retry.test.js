@@ -1,19 +1,15 @@
-/**
- * SYN-308 — cold-start Neo4j connect retry for the GraphQL Lambda.
- * Clock and sleep are injected, so nothing here waits or touches a network.
- */
+const { createServer } = require('net')
+const neo4j = require('neo4j-driver')
 const {
   connectWithRetry,
   isTransientNeo4jError,
 } = require('./connect-with-retry')
 
-// Shape of the error in the ticket (neo4j-driver routing discovery failure).
-const routingError = () =>
+// The shape the Lambda logged in SYN-307 (ECONNREFUSED during a Neo4j restart).
+const serviceUnavailable = () =>
   Object.assign(
-    new Error(
-      'Could not perform discovery. No routing servers available. Known routing table: RoutingTable[...]'
-    ),
-    { name: 'Neo4jError', code: 'ServiceUnavailable', retriable: true }
+    new Error('Could not perform discovery. No routing servers available.'),
+    { code: 'ServiceUnavailable', retriable: true }
   )
 
 const authError = () =>
@@ -22,98 +18,205 @@ const authError = () =>
     retriable: false,
   })
 
-const driverFailing = (failures, error = routingError) => {
-  let calls = 0
-  return {
-    verifyConnectivity: jest.fn(async () => {
-      calls += 1
-      if (calls <= failures) throw error()
-    }),
-  }
-}
-
 beforeEach(() => {
   jest.spyOn(console, 'warn').mockImplementation(() => {})
 })
 
 describe('isTransientNeo4jError', () => {
-  it('treats the routing-discovery ServiceUnavailable as transient', () => {
-    expect(isTransientNeo4jError(routingError())).toBe(true)
-  })
-
-  it('treats SessionExpired as transient even without the retriable flag', () => {
-    expect(isTransientNeo4jError({ code: 'SessionExpired' })).toBe(true)
-  })
-
-  it('does not retry auth errors or empty values', () => {
-    expect(isTransientNeo4jError(authError())).toBe(false)
-    expect(isTransientNeo4jError(undefined)).toBe(false)
+  it.each([
+    [serviceUnavailable(), true],
+    [{ code: 'SessionExpired' }, true],
+    [{ code: 'Other', retriable: true }, true],
+    [authError(), false],
+    [new Error('boom'), false],
+    [undefined, false],
+  ])('classifies %p as %p', (error, expected) => {
+    expect(isTransientNeo4jError(error)).toBe(expected)
   })
 })
 
-describe('connectWithRetry', () => {
+describe('connectWithRetry (SYN-307)', () => {
+  const wait = jest.fn().mockResolvedValue(undefined)
+
   it('connects on the first attempt without waiting', async () => {
-    const driver = driverFailing(0)
-    const wait = jest.fn()
+    const driver = { verifyConnectivity: jest.fn().mockResolvedValue({}) }
+
     await connectWithRetry(driver, { wait })
+
     expect(driver.verifyConnectivity).toHaveBeenCalledTimes(1)
     expect(wait).not.toHaveBeenCalled()
   })
 
-  it('rides out a Neo4j restart with 1s, 2s, 4s backoff', async () => {
-    const driver = driverFailing(3)
-    const wait = jest.fn().mockResolvedValue(undefined)
+  it('rides out a refused connection and succeeds once Neo4j is back', async () => {
+    const driver = {
+      verifyConnectivity: jest
+        .fn()
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockResolvedValue({}),
+    }
+
     await connectWithRetry(driver, { wait })
-    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(4)
-    expect(wait.mock.calls.map(([ms]) => ms)).toEqual([1000, 2000, 4000])
+
+    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(3)
+    expect(wait.mock.calls.map(([ms]) => ms)).toEqual([1000, 2000])
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('attempt 1/6 failed (ServiceUnavailable)')
+    )
   })
 
-  it('caps each wait at maxDelayMs', async () => {
-    const driver = driverFailing(4)
-    const wait = jest.fn().mockResolvedValue(undefined)
+  it('caps the backoff and gives up after the attempt budget', async () => {
+    const driver = {
+      verifyConnectivity: jest.fn().mockRejectedValue(serviceUnavailable()),
+    }
+
+    await expect(connectWithRetry(driver, { wait })).rejects.toThrow(
+      'No routing servers available'
+    )
+    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(6)
+    expect(wait.mock.calls.map(([ms]) => ms)).toEqual([
+      1000, 2000, 4000, 8000, 8000,
+    ])
+  })
+
+  it('fails fast on a non-transient error such as bad credentials', async () => {
+    const driver = {
+      verifyConnectivity: jest.fn().mockRejectedValue(authError()),
+    }
+
+    await expect(connectWithRetry(driver, { wait })).rejects.toThrow(
+      'unauthorized'
+    )
+    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(1)
+    expect(wait).not.toHaveBeenCalled()
+  })
+
+  it('stops instead of waiting past the deadline', async () => {
+    const driver = {
+      verifyConnectivity: jest.fn().mockRejectedValue(serviceUnavailable()),
+    }
+    let clock = 0
+    const advancingWait = jest.fn(async (ms) => {
+      clock += ms
+    })
+
+    // 1s + 2s fit inside 5s; the next 4s wait would end at 7s.
+    await expect(
+      connectWithRetry(driver, {
+        deadline: 5000,
+        now: () => clock,
+        wait: advancingWait,
+      })
+    ).rejects.toThrow('No routing servers available')
+    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(3)
+    expect(advancingWait.mock.calls.map(([ms]) => ms)).toEqual([1000, 2000])
+    expect(console.warn).toHaveBeenLastCalledWith(
+      expect.stringContaining('giving up')
+    )
+  })
+
+  it('does not retry past the deadline after an attempt that hung', async () => {
+    // An unreachable host (dropped packets, not a refusal) hangs for the
+    // driver's connectionTimeout. A second 15s hang would overrun the deadline.
+    let clock = 0
+    const driver = {
+      verifyConnectivity: jest.fn(async () => {
+        clock += 15000
+        throw serviceUnavailable()
+      }),
+    }
+
+    await expect(
+      connectWithRetry(driver, { deadline: 20000, now: () => clock, wait })
+    ).rejects.toThrow('No routing servers available')
+    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(1)
+    expect(wait).not.toHaveBeenCalled()
+  })
+})
+
+describe('connectWithRetry (SYN-308)', () => {
+  const wait = jest.fn().mockResolvedValue(undefined)
+
+  it('caps each wait at a caller-supplied maxDelayMs', async () => {
+    const driver = {
+      verifyConnectivity: jest
+        .fn()
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockRejectedValueOnce(serviceUnavailable())
+        .mockResolvedValue({}),
+    }
+
     await connectWithRetry(driver, { wait, maxDelayMs: 3000 })
+
     expect(wait.mock.calls.map(([ms]) => ms)).toEqual([1000, 2000, 3000, 3000])
   })
 
-  it('rethrows after the last attempt', async () => {
-    const driver = driverFailing(Infinity)
-    const wait = jest.fn().mockResolvedValue(undefined)
-    await expect(connectWithRetry(driver, { wait })).rejects.toMatchObject({
-      code: 'ServiceUnavailable',
-    })
-    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(5)
-  })
-
-  it('fails fast on a non-transient error', async () => {
-    const driver = driverFailing(Infinity, authError)
-    const wait = jest.fn()
-    await expect(connectWithRetry(driver, { wait })).rejects.toMatchObject({
-      code: 'Neo.ClientError.Security.Unauthorized',
-    })
-    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(1)
-    expect(wait).not.toHaveBeenCalled()
-  })
-
-  it('gives up instead of waiting past the deadline', async () => {
-    let clock = 0
-    const now = () => clock
-    const wait = jest.fn(async (ms) => {
-      clock += ms
-    })
-    const driver = driverFailing(Infinity)
-    // 1s + 2s fit inside 5s; the 4s wait would end at 7s, past the deadline.
-    await expect(
-      connectWithRetry(driver, { now, wait, deadline: 5000 })
-    ).rejects.toMatchObject({ code: 'ServiceUnavailable' })
-    expect(wait.mock.calls.map(([ms]) => ms)).toEqual([1000, 2000])
-    expect(driver.verifyConnectivity).toHaveBeenCalledTimes(3)
-  })
-
   it('never logs the routing-table message body', async () => {
-    const driver = driverFailing(1)
-    await connectWithRetry(driver, { wait: jest.fn().mockResolvedValue() })
+    // The ticket's error text carries the driver's routing-table dump; the
+    // retry WARN names only the error code.
+    const routingError = Object.assign(
+      new Error(
+        'Could not perform discovery. No routing servers available. Known routing table: RoutingTable[...]'
+      ),
+      { code: 'ServiceUnavailable', retriable: true }
+    )
+    const driver = {
+      verifyConnectivity: jest
+        .fn()
+        .mockRejectedValueOnce(routingError)
+        .mockResolvedValue({}),
+    }
+
+    await connectWithRetry(driver, { wait })
+
     const logged = console.warn.mock.calls.flat().join(' ')
     expect(logged).toContain('ServiceUnavailable')
     expect(logged).not.toContain('RoutingTable')
   })
+})
+
+// The real driver against a socket that drops every bolt connection — what
+// the Lambda saw while Neo4j restarted. No database needed.
+describe('connectWithRetry with the real neo4j driver (SYN-307)', () => {
+  let server
+  let connects = 0
+
+  beforeAll(async () => {
+    server = createServer((socket) => {
+      connects += 1
+      socket.destroy()
+    })
+    await new Promise((resolve) => {
+      server.listen(0, '127.0.0.1', resolve)
+    })
+  })
+
+  afterAll(async () => {
+    await new Promise((resolve) => {
+      server.close(resolve)
+    })
+  })
+
+  it('treats the outage as transient and reconnects instead of failing once', async () => {
+    connects = 0
+    const { port } = server.address()
+    const driver = neo4j.driver(
+      `neo4j://127.0.0.1:${port}`,
+      neo4j.auth.basic('neo4j', 'unused')
+    )
+
+    try {
+      await expect(
+        connectWithRetry(driver, { attempts: 3, baseDelayMs: 10 })
+      ).rejects.toMatchObject({ code: 'ServiceUnavailable' })
+    } finally {
+      await driver.close()
+    }
+
+    // A single verifyConnectivity() — the pre-SYN-307 cold start — reaches the
+    // socket once per attempt; the retry reaches it on every attempt.
+    expect(connects).toBeGreaterThanOrEqual(3)
+  }, 15000)
 })

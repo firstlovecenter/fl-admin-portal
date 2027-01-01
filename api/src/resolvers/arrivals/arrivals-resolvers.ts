@@ -47,7 +47,11 @@ import {
   updateBusPaymentDetails,
   uploadMobilisationPicture,
 } from './arrivals-cypher'
-import { joinMessageStrings, sendBulkSMS } from '../utils/notify'
+import {
+  InvalidSmsRecipientError,
+  joinMessageStrings,
+  sendBulkSMS,
+} from '../utils/notify'
 import { neonumber } from '../utils/types'
 import texts from '../texts.json'
 import { CreateTransferRecipientBody, SendMoneyBody } from './arrivals-types'
@@ -140,6 +144,17 @@ const applyVehicleSupport = async (
       // handled and logged — once. Rethrowing via throwToSentry here only
       // produced an unhandled rejection.
       sendBulkSMS([data.leaderPhoneNumber], message).catch((error) => {
+        // SYN-309: a leader whose stored number is not a phone number is a
+        // data problem to fix on the member record, not a failure — warn,
+        // so it stops filing error-intake tickets. No number in the log.
+        if (error instanceof InvalidSmsRecipientError) {
+          // eslint-disable-next-line no-console
+          console.warn(
+            'Bussing payment SMS not sent: the bacenta leader has no valid phone number',
+            { vehicleRecordId }
+          )
+          return
+        }
         // eslint-disable-next-line no-console
         console.error(
           `There was an error sending the bussing payment SMS: ${summariseError(
