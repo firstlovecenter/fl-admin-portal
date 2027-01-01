@@ -18,6 +18,7 @@ jest.mock('../secrets', () => ({
 }))
 
 import {
+  InvalidSmsRecipientError,
   sendBulkSMS,
   sendServantPromotionEmail,
   sendServantRemovalEmail,
@@ -128,6 +129,112 @@ describe('SYN-242: toSmsRecipient', () => {
     expect(toSmsRecipient('')).toBe('')
     expect(toSmsRecipient(null)).toBe('')
     expect(toSmsRecipient(undefined)).toBe('')
+  })
+})
+
+/**
+ * SYN-309 — the notify service (SYN-274) answers 400 "No valid recipient
+ * phone number" for a number it cannot send to, and the bussing payment SMS
+ * logged that at ERROR. toSmsRecipient now applies the same rules, so such a
+ * number never reaches the Lambda. Numbers are synthetic.
+ */
+describe('SYN-309: toSmsRecipient mirrors the notify service', () => {
+  it.each([
+    ['00-prefixed international', '00233241234567', '233241234567'],
+    ['trunk zero kept after 233', '+2330241234567', '233241234567'],
+    ['truncated 233 number', '2332412345', ''],
+    ['over-long 233 number', '2332412345678', ''],
+    ['too short to be a phone', '12345', ''],
+    ['too long to be E.164', '1234567890123456', ''],
+    ['letters only', 'n/a', ''],
+  ])('%s', (_label, input, expected) => {
+    expect(toSmsRecipient(input)).toBe(expected)
+  })
+})
+
+describe('SYN-309: sendBulkSMS with an unusable recipient', () => {
+  beforeEach(() => {
+    mockSend.mockReset()
+    jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('throws InvalidSmsRecipientError without invoking the Lambda', async () => {
+    const sending = sendBulkSMS(['2332412345'], 'hi')
+
+    await expect(sending).rejects.toBeInstanceOf(InvalidSmsRecipientError)
+    await expect(sending).rejects.toThrow('No valid SMS recipient phone number')
+    expect(mockSend).not.toHaveBeenCalled()
+  })
+
+  // The notify service's body for a number it cannot send to (SYN-274).
+  const noValidRecipientBody = JSON.stringify({
+    success: false,
+    error: 'Validation error',
+    message: 'No valid recipient phone number',
+    data: { provider: 'flashsms', invalidRecipientCount: 1 },
+  })
+
+  it("maps the service's no-valid-recipient 400 to InvalidSmsRecipientError", async () => {
+    mockSend.mockResolvedValue(lambdaResponse(400, noValidRecipientBody))
+
+    const sending = sendBulkSMS(['0241234567'], 'hi')
+
+    await expect(sending).rejects.toBeInstanceOf(InvalidSmsRecipientError)
+    await expect(sending).rejects.toThrow(
+      'Notification service rejected the SMS recipient: status 400'
+    )
+  })
+
+  it('any other 400 on /send-sms is still a plain failure', async () => {
+    mockSend.mockResolvedValue(
+      lambdaResponse(
+        400,
+        JSON.stringify({ success: false, message: 'Missing message field' })
+      )
+    )
+
+    const sending = sendBulkSMS(['0241234567'], 'hi')
+
+    await expect(sending).rejects.toThrow(
+      'Error sending notification via Lambda: Notification sending failed: status 400'
+    )
+    await expect(sending).rejects.not.toBeInstanceOf(InvalidSmsRecipientError)
+  })
+
+  it('a 502 on /send-sms is still a plain failure, not a bad recipient', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(502))
+
+    const sending = sendBulkSMS(['0241234567'], 'hi')
+
+    await expect(sending).rejects.toThrow(
+      'Error sending notification via Lambda: Notification sending failed: status 502'
+    )
+    await expect(sending).rejects.not.toBeInstanceOf(InvalidSmsRecipientError)
+  })
+
+  it('a 400 on an email is not treated as a bad SMS recipient', async () => {
+    mockSend.mockResolvedValue(lambdaResponse(400, noValidRecipientBody))
+
+    await expect(
+      sendServantRemovalEmail(
+        'leader@example.com',
+        'Ama',
+        'Mensah',
+        'Bacenta',
+        'Leader',
+        'Test Bacenta'
+      )
+    ).resolves.toBe(false)
+    expect(console.error).toHaveBeenCalledWith(
+      '[Notification] Email not sent:',
+      'Error sending notification via Lambda: Notification sending failed: status 400'
+    )
   })
 })
 

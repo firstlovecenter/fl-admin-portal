@@ -32,6 +32,21 @@ interface NotificationEvent {
   isBase64Encoded: boolean
 }
 
+/**
+ * SYN-309: the SMS could not go out because the recipient's stored phone
+ * number is not a phone number (e.g. a truncated `233XXXXXXX`). That is bad
+ * data on the member record, not a service failure, so fire-and-forget
+ * callers log it below ERROR instead of filing an error-intake ticket.
+ * Thrown by sendBulkSMS before the send, and for the notify service's 400 on
+ * /send-sms (its "No valid recipient phone number" refusal, SYN-274).
+ */
+export class InvalidSmsRecipientError extends Error {
+  constructor(message = 'No valid SMS recipient phone number') {
+    super(message)
+    this.name = 'InvalidSmsRecipientError'
+  }
+}
+
 const lambdaClient = new LambdaClient({
   region: process.env.AWS_REGION || 'eu-west-2',
 })
@@ -76,6 +91,19 @@ const quotaCode = (body: unknown): string => {
     return parsed?.data?.code ?? 'unknown'
   } catch {
     return 'unknown'
+  }
+}
+
+/**
+ * SYN-309: whether a /send-sms 400 is the service's "No valid recipient phone
+ * number" refusal (SYN-274) rather than another validation failure.
+ */
+const isNoValidRecipient = (body: unknown): boolean => {
+  try {
+    const parsed = typeof body === 'string' ? JSON.parse(body) : body
+    return parsed?.message === 'No valid recipient phone number'
+  } catch {
+    return false
   }
 }
 
@@ -153,6 +181,17 @@ const invokeNotificationLambda = async (
         )
         return false
       }
+      // SYN-309: the recipient's number is not a phone number. Any other 400
+      // (e.g. a missing message) stays a failure below.
+      if (
+        resource === '/send-sms' &&
+        result.statusCode === 400 &&
+        isNoValidRecipient(result.body)
+      ) {
+        throw new InvalidSmsRecipientError(
+          'Notification service rejected the SMS recipient: status 400'
+        )
+      }
       // SYN-253: rethrow only — the GraphQL error logger (or the caller that
       // swallows the error) logs the failure once, at the point it is handled.
       throwToSentry(
@@ -165,6 +204,7 @@ const invokeNotificationLambda = async (
     console.warn('[Notification] No payload in response')
     return false
   } catch (error) {
+    if (error instanceof InvalidSmsRecipientError) throw error
     throwToSentry('Error sending notification via Lambda', error)
     return false
   }
@@ -441,24 +481,36 @@ export const sendBulkEmail = async (): Promise<void> => {
  * `/send-sms` route expects (the form every scheduled SMS job already sends).
  * SYN-242: local `0XXXXXXXXX` momo numbers were accepted by mNotify before
  * SYN-181 but fail with a 502 through the notify service. Stored numbers stay
- * local — the momo payout path needs that form. Anything not recognisably
- * local keeps its digits as-is (it already carries a country code).
+ * local — the momo payout path needs that form.
+ * SYN-309: mirrors flc-notify-service's `normaliseRecipient` (SYN-274), which
+ * drops anything that cannot be a phone number and answers 400 when none is
+ * left. Returning '' for those here lets sendBulkSMS refuse before invoking
+ * the Lambda. Keep the two in step.
  */
 export const toSmsRecipient = (phoneNumber: string | null | undefined) => {
-  const digits = (phoneNumber ?? '').replace(/\D/g, '')
+  let digits = (phoneNumber ?? '').replace(/\D/g, '')
+
+  // International dialling prefix: 00233… → 233…
+  if (digits.startsWith('00')) digits = digits.slice(2)
 
   if (/^0\d{9}$/.test(digits)) return `233${digits.slice(1)}`
+  // Trunk zero kept after the country code: 2330XXXXXXXXX → 233XXXXXXXXX
+  if (/^2330\d{9}$/.test(digits)) return `233${digits.slice(4)}`
   if (/^[1-9]\d{8}$/.test(digits)) return `233${digits}`
 
-  return digits
+  // A Ghana number is exactly 12 digits; a truncated one cannot be sent.
+  if (digits.startsWith('233')) return digits.length === 12 ? digits : ''
+
+  // Other countries: anything that fits E.164 keeps its country code.
+  return /^[1-9]\d{9,14}$/.test(digits) ? digits : ''
 }
 
 /**
  * Send a transactional SMS via the FLC notification service `/send-sms` route.
  * Routes through the env-aware notification Lambda (same boundary as email and
  * the scheduled SMS jobs) rather than hitting an external provider directly.
- * Recipients are normalised with toSmsRecipient; blank ones are dropped, and
- * if none remain this throws instead of sending an empty list.
+ * Recipients are normalised with toSmsRecipient; unusable ones are dropped,
+ * and if none remain this throws InvalidSmsRecipientError instead of sending.
  * Throws (via throwToSentry) if the service reports failure.
  */
 export const sendBulkSMS = async (
@@ -479,7 +531,7 @@ export const sendBulkSMS = async (
     .filter(Boolean)
 
   if (!recipients.length) {
-    throw new Error('No valid SMS recipient phone number')
+    throw new InvalidSmsRecipientError()
   }
 
   const payload: SmsPayload = {
