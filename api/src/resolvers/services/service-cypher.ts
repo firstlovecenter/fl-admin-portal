@@ -3,11 +3,14 @@ MATCH (church {id: $churchId})
 WHERE church:Bacenta OR church:Governorship OR church:Council OR church:Stream
 OR church:Ministry
 
+// SYN-310: ISO week pairs with weekYear — calendar year splits the week that
+// spans New Year, so a form filled on Dec 31 looked unfilled on Jan 1.
 OPTIONAL MATCH (church)-[:HAS_HISTORY]->(:ServiceLog)-[:HAS_SERVICE]->(record)-[:SERVICE_HELD_ON]->(date:TimeGraph)
 WHERE (record:ServiceRecord  OR record:RehearsalRecord)
-AND date(date.date).week = date().week AND date(date.date).year = date().year // AND record.description IS NULL
+AND date(date.date).week = date().week AND date(date.date).weekYear = date().weekYear // AND record.description IS NULL
+WITH church, count(record) > 0 AS alreadyFilled
 
-RETURN church.id AS id, church.name AS name, labels(church) AS labels, record IS NOT NULL AS alreadyFilled
+RETURN church.id AS id, church.name AS name, labels(church) AS labels, alreadyFilled
 `
 
 export const getHigherChurches = `
